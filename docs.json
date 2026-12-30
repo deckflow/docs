@@ -266,6 +266,12 @@
                 ]
               }
             ]
+          },
+          {
+            "group": "Office to HTML",
+            "pages": [
+              "cli/office-to-html"
+            ]
           }
         ]
       },

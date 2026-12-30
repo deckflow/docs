@@ -15,7 +15,7 @@ DeckFlow 的开发者文档站。Mintlify 托管和构建，从仓库根目录�
 | API Reference | `/api` | 概览、约定、Common，以及按资源对象分组的端点 | `api.mdx` `api/` `common/` |
 | SDK | `/sdk` | DeckFlow SDK 和 DeckOps SDK，各自一组 | `sdk.mdx` `sdk/` |
 | Agent | `/agent` | Agent 快速开始、接口选择、AI 可读文档 | `agent.mdx` `agent/` |
-| CLI | `/cli` | 按产品分组的命令行文档 | `cli.mdx` `cli/` |
+| CLI | `/cli` | 按产品分组的命令行文档，以及 Office 转 HTML 指南 | `cli.mdx` `cli/` |
 | MCP | `/mcp-guide` | 文档 MCP 和业务 MCP 的区别与可用情况 | `mcp-guide.mdx` |
 | Skills | `/skills` | 按任务组织的 agent 技能 | `skills.mdx` `skills/` |
 
