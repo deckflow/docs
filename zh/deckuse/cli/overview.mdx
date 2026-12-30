@@ -4,15 +4,15 @@ sidebarTitle: 概览
 description: "安装 DeckUse CLI，并根据任务选择检查、修改、校验和导出 PPTX 所需的命令路径。"
 ---
 
-DeckUse CLI 通过本地工作区维护现有 PPTX。六个终端命令覆盖文档处理流程；所有内容修改都使用 JSON 表达，再交给 `apply` 执行。
+DeckUse CLI 通过本地工作区维护现有 PPTX。本组页面介绍覆盖文档处理流程的六个终端命令，内容修改以 JSON 形式交给 `apply` 执行。其他命令请运行 `deckuse --help` 查看。
 
 ```text
-input.pptx → init → inspect / query → apply → validate → commit → updated.pptx
+input.pptx → init → inspect / query → apply → validate → export → updated.pptx
 ```
 
 ## 安装并验证
 
-安装 Node.js 20.19 或更高版本，再从 npm 安装 CLI：
+安装 Git 和 Node.js 20.19 或更高版本，再从 npm 安装 CLI：
 
 ```bash
 node --version
@@ -28,13 +28,13 @@ DeckUse 在本地修改文件，不需要 DeckFlow 账号或 API Key。可选的
 | 命令 | 作用 | 继续阅读 |
 | --- | --- | --- |
 | `init <input> <workspace>` | 把一个 PPTX 导入持久工作区 | [检查与查询](/zh/deckuse/cli/inspect-and-query) |
-| `inspect <workspace>` | 返回能力信息和完整文档索引 | [检查与查询](/zh/deckuse/cli/inspect-and-query#检查文档) |
+| `inspect --workspace <workspace>` | 返回能力信息和完整文档索引 | [检查与查询](/zh/deckuse/cli/inspect-and-query#检查文档) |
 | `query <workspace> [selector]` | 查找与选择器匹配的索引元素 | [检查与查询](/zh/deckuse/cli/inspect-and-query#查询候选元素) |
 | `apply <workspace>` | 从文件或标准输入执行 JSON 修改命令 | [修改与导出](/zh/deckuse/cli/apply-and-export) |
-| `validate <workspace>` | 导出前检查 PPTX 内部关系 | [校验并提交](/zh/deckuse/cli/apply-and-export#校验并提交) |
-| `commit <workspace>` | 把工作区导出为另一份 PPTX | [校验并提交](/zh/deckuse/cli/apply-and-export#校验并提交) |
+| `validate <workspace>` | 导出前检查 PPTX 内部关系 | [校验并导出](/zh/deckuse/cli/apply-and-export#校验并导出) |
+| `export <output.pptx> --workspace <workspace>` | 把工作区导出为另一份 PPTX | [校验并导出](/zh/deckuse/cli/apply-and-export#校验并导出) |
 
-`replaceText`、`setProperties`、`setTransform`、`add`、`remove`、`duplicate` 和 `replacePicture` 等修改能力是 JSON 命令类型，不是独立的终端子命令。具体请求结构请查看 [JSON 命令参考](/zh/deckuse/commands)。
+`replaceText`、`setProperties`、`setTransform`、`add`、`remove`、`duplicate` 和 `replacePicture` 等修改能力是交给 `apply` 的 JSON 命令类型。具体请求结构请查看 [JSON 命令参考](/zh/deckuse/commands)。
 
 ## 最短 CLI 流程
 
@@ -44,7 +44,7 @@ deckuse query ./workspace 'text=2025' --limit 100 --json
 printf '%s\n' '{"type":"replaceText","find":"2025","replace":"2026"}' \
   | deckuse apply ./workspace --json
 deckuse validate ./workspace --json
-deckuse commit ./workspace -o updated.pptx --json
+deckuse export ./updated.pptx --workspace ./workspace --json
 ```
 
 即使 `replaceText` 支持全局查找，也不建议跳过修改前的查询。批量修改前应先检查候选元素；只修改一个确定对象时，应使用查询结果返回的元素引用。
@@ -71,5 +71,5 @@ deckuse commit ./workspace -o updated.pptx --json
 ```bash
 deckuse query --help
 deckuse help apply
-deckuse commit --help
+deckuse export --help
 ```

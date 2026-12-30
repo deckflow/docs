@@ -4,7 +4,7 @@ sidebarTitle: JSON 命令
 description: "构造 DeckUse 的检查、文本、属性、几何、幻灯片、元素、图片、图表、批处理和导出命令。"
 ---
 
-DeckUse 当前使用 `1.0` 协议。CLI 为 `init`、`inspect`、`query`、`validate` 和 `commit` 提供便捷子命令；所有修改操作都通过 `deckuse apply` 或 Node.js `runCommand()` API 发送 JSON。
+DeckUse 当前使用 `2.0` 协议，不再接受 `1.0`。本页介绍通过 `deckuse apply` 或 Node.js `runCommand()` API 发送的 JSON 命令。CLI 还为 `init`、`inspect`、`query`、`validate` 和 `export` 提供子命令。
 
 ## 命令总览
 
@@ -22,13 +22,13 @@ DeckUse 当前使用 `1.0` 协议。CLI 为 `init`、`inspect`、`query`、`vali
 | `remove` | 删除引用的幻灯片或元素 |
 | `replacePicture` | 替换内嵌图片，同时保留元素引用与图层顺序 |
 | `duplicate` | 复制引用的幻灯片或元素 |
-| `batch` | 原子执行最多 1000 条修改，或明确允许部分完成 |
+| `batch` | 原子执行多条修改 |
 | `validate` | 检查当前工作区文件包 |
-| `commit` | 把当前文件包导出到目标 PPTX |
+| `export` | 把工作区导出为 PPTX |
 
 ## 字段参考
 
-每条命令都包含 `version: "1.0"` 和 `type`。Node.js API 还要求提供 `workspaceId`；持久化修改和 `commit` 需要当前 `transactionId`。通过 `apply` 发送顶层对象时，CLI 会自动补充这些字段。
+每条命令都包含 `version: "2.0"` 和 `type`。Node.js API 还要求提供 `workspaceId`；修改命令需要当前 `transactionId` 或 `latest`。通过 `apply` 发送顶层对象时，CLI 会自动补充这些字段。
 
 | 命令 | 必填的命令字段 | 可选字段 |
 | --- | --- | --- |
@@ -36,10 +36,10 @@ DeckUse 当前使用 `1.0` 协议。CLI 为 `init`、`inspect`、`query`、`vali
 | `inspect` | `workspaceId` | `ref`，以及 `0` 到 `100` 的 `depth` |
 | `query` | `workspaceId`、`selector` | `1` 到 `10000` 的 `limit` |
 | `getText` | `workspaceId`、`ref` | — |
-| `validate` | `workspaceId` | `level`：`fast` 或 `full` |
-| `commit` | `workspaceId`、`transactionId` | `destination`、`overwrite` |
+| `validate` | `workspaceId` | `level`：`full`；`profile`：`structure` 或 `delivery`；`expectRevision` |
+| `export` | `workspaceId`、`output` | `profile`：`structure` 或 `delivery`；`fromPackage` |
 
-修改命令都包含 `workspaceId` 和 `transactionId`，并可选择使用 `dryRun`：
+修改命令都包含 `workspaceId` 和 `transactionId`，并可选择使用 `dryRun`。`dryRun` 字段只用于 Node.js API，CLI 请传入 `--dry-run`。
 
 | 命令 | 必填的命令字段 | 可选字段 |
 | --- | --- | --- |
@@ -53,7 +53,7 @@ DeckUse 当前使用 `1.0` 协议。CLI 为 `init`、`inspect`、`query`、`vali
 | `duplicate` | `ref` | `dryRun` |
 | `batch` | `commands` | `atomic`、`dryRun` |
 
-元素引用需要 `documentId`，以及 `elementId` 或 `path` 两者之一；`revision` 可选，但建议用于定向修改。PPTX 当前实现的 `setTransform.transform` 字段包括 `x`、`y`、`width`、`height` 和 `rotation`。
+元素引用需要 `documentId`，以及 `elementId` 或 `path` 两者之一；`revision` 可选。需要保护定向修改时，在 API 中使用当前 `transactionId`，在 CLI 中使用 `--expect-revision`。PPTX 当前实现的 `setTransform.transform` 字段包括 `x`、`y`、`width`、`height` 和 `rotation`。
 
 ## CLI 修改封装
 
@@ -73,7 +73,7 @@ Node.js API 需要完整命令封装：
 
 ```json
 {
-  "version": "1.0",
+  "version": "2.0",
   "type": "replaceText",
   "workspaceId": "/absolute/path/workspace",
   "transactionId": "<current-revision>",
@@ -86,7 +86,7 @@ Node.js API 需要完整命令封装：
 
 ## 精确修改一个元素
 
-先通过 `query` 或 `inspect` 得到 `ref`，只要引用版本仍是当前版本，就可以原样使用：
+先通过 `query` 或 `inspect` 得到 `ref`，再原样使用：
 
 ```json
 {
@@ -224,15 +224,18 @@ DeckUse 修改的是 OOXML 图表缓存，不会更新内嵌 Excel 工作簿。�
 
 ## 批处理与试运行
 
-当前 JSON Schema 要求每条嵌套批处理命令都包含完整协议与修改封装，即使外层批处理通过 CLI 执行也一样：
+在 CLI 中，传给 `apply` 的 JSON 数组本身就作为一个原子批处理执行，其中的命令可以省略封装字段。在 Node.js API 中，每条嵌套的 `batch` 命令都需要完整封装：
 
 ```json
 {
+  "version": "2.0",
   "type": "batch",
+  "workspaceId": "/absolute/path/workspace",
+  "transactionId": "<current-revision>",
   "atomic": true,
   "commands": [
     {
-      "version": "1.0",
+      "version": "2.0",
       "type": "replaceText",
       "workspaceId": "/absolute/path/workspace",
       "transactionId": "<current-revision>",
@@ -240,7 +243,7 @@ DeckUse 修改的是 OOXML 图表缓存，不会更新内嵌 Excel 工作簿。�
       "replace": "FY2026"
     },
     {
-      "version": "1.0",
+      "version": "2.0",
       "type": "setProperties",
       "workspaceId": "/absolute/path/workspace",
       "transactionId": "<current-revision>",
@@ -254,7 +257,7 @@ DeckUse 修改的是 OOXML 图表缓存，不会更新内嵌 Excel 工作簿。�
 }
 ```
 
-CLI 会自动补充外层命令的工作区和事务字段。`atomic` 默认为 `true`；任一嵌套命令失败时，不持久化任何修改。在外层批处理添加 `dryRun: true`，可以只返回执行结果而不修改工作区。
+外层 `batch` 命令同样需要这三个字段。任一嵌套命令失败时，不持久化任何修改。需要在不修改工作区的情况下检查批处理时，在 API 中为外层命令设置 `dryRun: true`，在 CLI 中传入 `--dry-run`。
 
 ## 协议 Schema
 

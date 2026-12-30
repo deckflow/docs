@@ -58,14 +58,14 @@ Install DeckFlow CLIs and JavaScript SDKs from npm. For example: `npm install -g
 ## DeckUse
 
 - [DeckUse Overview](https://docs.deckflow.com/deckuse/overview.md): Inspect and modify an existing PPTX locally through a versioned command workspace.
-- [DeckUse Quickstart](https://docs.deckflow.com/deckuse/quick-start.md): Install the CLI, query and replace known text, validate, commit, and verify an updated PPTX.
+- [DeckUse Quickstart](https://docs.deckflow.com/deckuse/quick-start.md): Install the CLI, query and replace known text, validate, export, and verify an updated PPTX.
 - [CLI Overview](https://docs.deckflow.com/deckuse/cli/overview.md): Install the CLI and choose the right path for inspection, mutation, export, or automation.
 - [Inspect and Query](https://docs.deckflow.com/deckuse/cli/inspect-and-query.md): Read the PPTX index, filter candidates, and retain revision-aware references.
 - [Apply and Export](https://docs.deckflow.com/deckuse/cli/apply-and-export.md): Run JSON mutations, preview changes, validate, and export a new PPTX.
 - [CLI Automation and Output](https://docs.deckflow.com/deckuse/cli/automation-and-output.md): Handle JSON Lines, streams, exit status, diagnostics, and revision conflicts.
 - [JSON Commands](https://docs.deckflow.com/deckuse/commands.md): Build commands for text, properties, geometry, slides, elements, pictures, charts, and batches.
 - [Selectors](https://docs.deckflow.com/deckuse/selectors.md): Query the index and reuse revision-aware element references.
-- [Workspace Workflow](https://docs.deckflow.com/deckuse/workspace.md): Manage revisions, dry runs, operation logs, validation, and commits.
+- [Workspace Workflow](https://docs.deckflow.com/deckuse/workspace.md): Manage revisions, dry runs, operation logs, validation, and export.
 - [PPTX Capabilities](https://docs.deckflow.com/deckuse/reference/pptx-capabilities.md): Review indexed objects, writable operations, preservation behavior, and current boundaries.
 - [Results and Errors](https://docs.deckflow.com/deckuse/reference/results-and-errors.md): Handle result envelopes, diagnostics, conflicts, and CLI exit status.
 

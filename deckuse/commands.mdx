@@ -4,7 +4,7 @@ sidebarTitle: JSON Commands
 description: "Build DeckUse protocol commands for inspection, text, properties, geometry, slides, elements, pictures, charts, batches, and export."
 ---
 
-DeckUse uses protocol version `1.0`. The CLI has convenience subcommands for `init`, `inspect`, `query`, `validate`, and `commit`; every mutation is sent as JSON through `deckuse apply` or the Node.js `runCommand()` API.
+DeckUse uses protocol version `2.0` and rejects `1.0`. This page covers the JSON commands that you send through `deckuse apply` or the Node.js `runCommand()` API. The CLI also has subcommands for `init`, `inspect`, `query`, `validate`, and `export`.
 
 ## Command overview
 
@@ -22,13 +22,13 @@ DeckUse uses protocol version `1.0`. The CLI has convenience subcommands for `in
 | `remove` | Remove a referenced slide or element |
 | `replacePicture` | Replace embedded picture media while retaining the element reference and layer order |
 | `duplicate` | Duplicate a referenced slide or element |
-| `batch` | Run up to 1000 mutations atomically or with explicit partial completion |
+| `batch` | Run several mutations atomically |
 | `validate` | Check the current workspace package |
-| `commit` | Export the current package to a destination PPTX |
+| `export` | Export the workspace to a PPTX |
 
 ## Field reference
 
-Every command includes `version: "1.0"` and `type`. The Node.js API also requires `workspaceId`; persisted mutations and `commit` require the current `transactionId`. The CLI supplies these fields for each top-level object passed through `apply`.
+Every command includes `version: "2.0"` and `type`. The Node.js API also requires `workspaceId`; mutations require the current `transactionId` or `latest`. The CLI supplies these fields for each top-level object passed through `apply`.
 
 | Command | Required command-specific fields | Optional fields |
 | --- | --- | --- |
@@ -36,10 +36,10 @@ Every command includes `version: "1.0"` and `type`. The Node.js API also require
 | `inspect` | `workspaceId` | `ref`, `depth` from `0` to `100` |
 | `query` | `workspaceId`, `selector` | `limit` from `1` to `10000` |
 | `getText` | `workspaceId`, `ref` | — |
-| `validate` | `workspaceId` | `level`: `fast` or `full` |
-| `commit` | `workspaceId`, `transactionId` | `destination`, `overwrite` |
+| `validate` | `workspaceId` | `level`: `full`; `profile`: `structure` or `delivery`; `expectRevision` |
+| `export` | `workspaceId`, `output` | `profile`: `structure` or `delivery`; `fromPackage` |
 
-Mutation commands share `workspaceId` and `transactionId`, and optionally accept `dryRun`:
+Mutation commands share `workspaceId` and `transactionId`, and optionally accept `dryRun`. Set `dryRun` only in the Node.js API. In the CLI, pass `--dry-run`.
 
 | Command | Required command-specific fields | Optional fields |
 | --- | --- | --- |
@@ -53,7 +53,7 @@ Mutation commands share `workspaceId` and `transactionId`, and optionally accept
 | `duplicate` | `ref` | `dryRun` |
 | `batch` | `commands` | `atomic`, `dryRun` |
 
-An element reference requires `documentId` plus either `elementId` or `path`; `revision` is optional but recommended for targeted changes. `setTransform.transform` accepts implemented PPTX fields `x`, `y`, `width`, `height`, and `rotation`.
+An element reference requires `documentId` plus either `elementId` or `path`; `revision` is optional. To guard a targeted change, use the current `transactionId` in the API or `--expect-revision` in the CLI. `setTransform.transform` accepts implemented PPTX fields `x`, `y`, `width`, `height`, and `rotation`.
 
 ## CLI mutation envelope
 
@@ -73,7 +73,7 @@ The Node.js API requires the complete envelope:
 
 ```json
 {
-  "version": "1.0",
+  "version": "2.0",
   "type": "replaceText",
   "workspaceId": "/absolute/path/workspace",
   "transactionId": "<current-revision>",
@@ -86,7 +86,7 @@ Set `regex: true` for a Unicode global regular-expression replacement. Literal r
 
 ## Target one element
 
-Obtain `ref` from `query` or `inspect`, then use it unchanged while its revision remains current:
+Obtain `ref` from `query` or `inspect`, then use it unchanged:
 
 ```json
 {
@@ -224,15 +224,18 @@ DeckUse changes the OOXML chart cache, not an embedded Excel workbook. If a work
 
 ## Batch and dry run
 
-The current schema requires every nested batch command to include its complete protocol and mutation envelope, even when the outer batch is sent through the CLI:
+In the CLI, a JSON array passed to `apply` already runs as one atomic batch, and its commands can omit the envelope. In the Node.js API, every nested `batch` command needs its complete envelope:
 
 ```json
 {
+  "version": "2.0",
   "type": "batch",
+  "workspaceId": "/absolute/path/workspace",
+  "transactionId": "<current-revision>",
   "atomic": true,
   "commands": [
     {
-      "version": "1.0",
+      "version": "2.0",
       "type": "replaceText",
       "workspaceId": "/absolute/path/workspace",
       "transactionId": "<current-revision>",
@@ -240,7 +243,7 @@ The current schema requires every nested batch command to include its complete p
       "replace": "FY2026"
     },
     {
-      "version": "1.0",
+      "version": "2.0",
       "type": "setProperties",
       "workspaceId": "/absolute/path/workspace",
       "transactionId": "<current-revision>",
@@ -254,7 +257,7 @@ The current schema requires every nested batch command to include its complete p
 }
 ```
 
-The outer CLI command receives its own workspace and transaction fields automatically. `atomic` defaults to `true`; if any nested command fails, no change is persisted. Add `dryRun: true` to the outer batch to return results without changing the workspace.
+The outer `batch` command needs the same three fields. If any nested command fails, no change is persisted. To check a batch without changing the workspace, set `dryRun: true` on the outer command in the API, or pass `--dry-run` in the CLI.
 
 ## Protocol schema
 

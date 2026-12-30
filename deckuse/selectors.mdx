@@ -29,7 +29,7 @@ deckuse query ./workspace 'text~=https?://' --limit 1000 --json
 deckuse query ./workspace 'slide=256 kind=picture' --json
 ```
 
-String selector values cannot contain spaces because spaces separate terms. Use a shorter unambiguous substring, a regular expression without literal spaces, or a structured selector through the Node.js API when the value itself must contain spaces.
+String selector values cannot contain spaces because spaces separate terms. Use `deckuse search text`, a shorter unambiguous substring, a regular expression without literal spaces, or a structured selector through the Node.js API when the value itself must contain spaces.
 
 ## Structured selectors
 
@@ -58,16 +58,16 @@ A query result includes a reference similar to:
   "documentId": "/absolute/path/workspace",
   "elementId": "256:10",
   "path": "/ppt/slides/slide1.xml#256:10",
-  "revision": "msok74co-006861c9"
+  "revision": "1"
 }
 ```
 
 - `documentId` identifies the workspace.
 - `elementId` combines the presentation slide ID with the element's OOXML non-visual ID path.
 - `path` provides a structural alternative.
-- `revision` protects a targeted mutation from using a stale reference.
+- `revision` records the revision the reference was read from. Pass it to `--expect-revision` in the CLI, or as `transactionId` in the API, to stop when the workspace has changed.
 
-Every persisted mutation creates a new workspace revision. Query again after a mutation before issuing another revision-bound targeted edit, or put related edits into one atomic batch built from the same inspected revision. Do not copy example IDs into another presentation.
+Every persisted mutation creates a new workspace revision. Query again after a mutation before another targeted edit, or put related edits into one atomic batch built from the same inspected revision. Do not copy example IDs into another presentation.
 
 <Note>
   Slide IDs are PowerPoint presentation IDs, not one-based page numbers. Query `kind=slide` to discover the IDs in the current file.

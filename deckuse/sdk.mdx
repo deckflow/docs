@@ -33,7 +33,7 @@ import { runCommand } from '@deckflow/deckuse';
 const workspaceId = '/absolute/path/customer-deck';
 
 const initialized = await runCommand({
-  version: '1.0',
+  version: '2.0',
   type: 'init',
   workspaceId,
   format: 'pptx',
@@ -43,7 +43,7 @@ const initialized = await runCommand({
 if (!initialized.ok) throw new Error(initialized.error.message);
 
 const inspected = await runCommand({
-  version: '1.0',
+  version: '2.0',
   type: 'inspect',
   workspaceId,
   depth: 2,
@@ -53,28 +53,29 @@ if (!inspected.ok) throw new Error(inspected.error.message);
 console.log(inspected.value);
 ```
 
-## Query, mutate, and commit
+## Query, mutate, and export
 
 Read the current revision from `inspect`, select a returned reference, and use both in the mutation:
 
 ```ts
 const query = await runCommand({
-  version: '1.0',
+  version: '2.0',
   type: 'query',
   workspaceId,
   selector: { kind: 'textbox', text: 'Revenue 2025' },
   limit: 10,
 });
 
-if (!query.ok || !Array.isArray(query.value) || query.value.length !== 1) {
-  throw new Error('Expected one approved text box');
-}
+if (!query.ok) throw new Error(query.error.message);
 
-const target = query.value[0] as { ref: Record<string, unknown> };
+const { items } = query.value as { items: { ref: Record<string, unknown> }[] };
+if (items.length !== 1) throw new Error('Expected one approved text box');
+
+const target = items[0];
 const revision = (inspected.value as { document: { revision: string } }).document.revision;
 
 const changed = await runCommand({
-  version: '1.0',
+  version: '2.0',
   type: 'setText',
   workspaceId,
   transactionId: revision,
@@ -84,16 +85,20 @@ const changed = await runCommand({
 
 if (!changed.ok) throw new Error(changed.error.message);
 
-const committed = await runCommand({
-  version: '1.0',
-  type: 'commit',
+const exported = await runCommand({
+  version: '2.0',
+  type: 'export',
   workspaceId,
-  transactionId: (changed.value as { revision: string }).revision,
-  destination: '/absolute/path/updated.pptx',
+  output: '/absolute/path/updated.pptx',
 });
 
-if (!committed.ok) throw new Error(committed.error.message);
+if (!exported.ok) throw new Error(exported.error.message);
+if (!(exported.value as { valid: boolean }).valid) {
+  throw new Error('The exported file did not pass validation');
+}
 ```
+
+`export` replaces an existing file at the destination without asking. Use a new file name when you want to keep the earlier output.
 
 `runCommand()` can reopen an existing workspace by reading `.deckuse/manifest.json`, so these calls do not have to share one executor instance. Reuse `createDefaultExecutor()` when an application wants one explicit registry and execution context.
 

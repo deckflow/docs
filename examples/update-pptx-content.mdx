@@ -4,11 +4,11 @@ sidebarTitle: Update PPTX Content
 description: "Use DeckUse to query a known PPTX, apply a reviewed text replacement, validate the workspace, and verify the exported presentation."
 ---
 
-This example changes `Presentation Title Text` to `DeckUse Updated Title` in a known presentation. The source and output remain local, and the original PPTX is never overwritten.
+This example changes `Revenue 2025` to `Revenue 2026` in a known presentation. The source and output remain local, and the original PPTX is never overwritten.
 
 ## Prerequisites
 
-- Node.js 20.19 or later
+- Git and Node.js 20.19 or later
 - No DeckFlow account or API key
 
 ## Run the example
@@ -27,15 +27,15 @@ This example changes `Presentation Title Text` to `DeckUse Updated Title` in a k
       -o input.pptx
     ```
 
-    This documentation fixture contains one editable text box with `Presentation Title Text`.
+    One text box in this sample contains `Revenue 2025`.
   </Step>
   <Step title="Initialize and review the match">
     ```bash
     deckuse init input.pptx ./workspace --json
-    deckuse query ./workspace 'text=Presentation Title' --limit 10 --json
+    deckuse search text 'Revenue 2025' --workspace ./workspace --json
     ```
 
-    Continue only when the query returns the expected text box. A reviewed query prevents an accidental global change against an unknown file.
+    Continue only when `data.matches` contains one text box with `Revenue 2025`. A reviewed search prevents an accidental global change against an unknown file.
   </Step>
   <Step title="Create the approved operation">
     Save as `replace.json`:
@@ -43,8 +43,8 @@ This example changes `Presentation Title Text` to `DeckUse Updated Title` in a k
     ```json
     {
       "type": "replaceText",
-      "find": "Presentation Title Text",
-      "replace": "DeckUse Updated Title",
+      "find": "Revenue 2025",
+      "replace": "Revenue 2026",
       "selector": "kind=textbox",
       "limit": 1
     }
@@ -54,19 +54,19 @@ This example changes `Presentation Title Text` to `DeckUse Updated Title` in a k
     ```bash
     deckuse apply ./workspace --input replace.json --json
     deckuse validate ./workspace --json
-    deckuse commit ./workspace -o updated.pptx --json
+    deckuse export ./updated.pptx --workspace ./workspace --json
     ```
 
-    Check that the apply result has `ok: true`, `matched: 1`, and a new revision. Validation must also return `ok: true` before commit.
+    Check that the apply result has `ok: true`, `data.matched: 1`, and `revision: 2`. Validation must return `data.valid: true` before you export, and the export result must report it too. `export` replaces an existing file at the destination without asking. Use a new file name when you want to keep the earlier output.
   </Step>
   <Step title="Verify the output as a new input">
     ```bash
     deckuse init updated.pptx ./verification --json
-    deckuse query ./verification 'text=DeckUse Updated Title' --limit 10 --json
+    deckuse search text 'Revenue 2026' --workspace ./verification --json
     test -s updated.pptx
     ```
 
-    The verification query should return `DeckUse Updated Title` and no `Presentation Title Text`. In PowerShell, verify the file with:
+    The search should return one text box with `Revenue 2026`. In PowerShell, verify the file with:
 
     ```powershell
     if (!(Test-Path updated.pptx) -or (Get-Item updated.pptx).Length -eq 0) { exit 1 }
@@ -79,7 +79,7 @@ This example changes `Presentation Title Text` to `DeckUse Updated Title` in a k
 - DeckUse indexed the expected source object before changing it.
 - The JSON command matched exactly one text box.
 - The workspace passed structural validation.
-- Commit produced a non-empty, independently readable PPTX.
+- Export produced a non-empty, independently readable PPTX.
 
 <Warning>
   Structural validation is not visual validation. Open or render `updated.pptx` before using it in a delivery workflow.

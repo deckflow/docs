@@ -12,27 +12,22 @@ DeckUse does not modify the source PPTX directly. Start by creating a workspace,
 deckuse init input.pptx ./workspace --json
 ```
 
-A successful initialization returns the normalized workspace path, source format, current revision, package checksum, and detected capabilities. This shortened response keeps the fields most integrations use first:
+A successful initialization returns the normalized workspace path, source format, current revision, and element count. This shortened response keeps the fields most integrations use first:
 
 ```json
 {
   "ok": true,
-  "value": {
-    "schemaVersion": "1.0",
+  "command": "deckuse init",
+  "revision": 1,
+  "branch": "main",
+  "warnings": [],
+  "data": {
     "workspaceId": "/absolute/path/workspace",
     "format": "pptx",
     "source": "/absolute/path/input.pptx",
-    "revision": "mssob1ss-2943b374",
-    "files": [
-      {
-        "path": "package.pptx",
-        "mediaType": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
-        "checksum": "..."
-      }
-    ],
-    "metadata": { "capabilities": { "slides": { "add": true, "duplicate": true, "remove": true } } }
-  },
-  "diagnostics": []
+    "revision": "1",
+    "elementCount": 7
+  }
 }
 ```
 
@@ -41,10 +36,10 @@ The workspace contains its own editable package and index. Reuse it for later co
 ## Inspect the document
 
 ```bash
-deckuse inspect ./workspace --depth 2 --json
+deckuse inspect --workspace ./workspace --depth 2 --json
 ```
 
-`inspect` returns two main sections:
+`inspect` returns two main sections in `data`:
 
 - `document.format`, `document.revision`, and `document.capabilities` describe the current workspace.
 - `elements` contains every indexed slide, shape, text box, picture, table, chart, note, layout, master, and theme entry that DeckUse discovered.
@@ -57,7 +52,7 @@ An indexed slide has this shape:
     "documentId": "/absolute/path/workspace",
     "elementId": "slide:256",
     "path": "/ppt/slides/slide1.xml",
-    "revision": "mssob1ss-2943b374"
+    "revision": "1"
   },
   "kind": "slide",
   "partUri": "/ppt/slides/slide1.xml",
@@ -83,7 +78,13 @@ deckuse query ./workspace 'text~=^FY20[0-9]{2}$' --limit 1000 --json
 deckuse query ./workspace 'slide=256 kind=picture' --json
 ```
 
-`--limit` defaults to `100` and accepts up to `10000`. A successful query returns an array in `value`; an empty array is a successful query with no matches.
+`--limit` defaults to `100` and accepts up to `10000`. A successful query returns `data.items`, `data.total`, and `data.truncated`. An empty `items` array is a successful query with no matches.
+
+A selector value cannot contain spaces. To find text that contains spaces, use `search`, which returns `data.matches`:
+
+```bash
+deckuse search text 'Revenue 2025' --workspace ./workspace --json
+```
 
 One text-box match has this shape:
 
@@ -93,7 +94,7 @@ One text-box match has this shape:
     "documentId": "/absolute/path/workspace",
     "elementId": "256:5",
     "path": "/ppt/slides/slide1.xml#256:5",
-    "revision": "mssob1ss-2943b374"
+    "revision": "1"
   },
   "kind": "textbox",
   "partUri": "/ppt/slides/slide1.xml",
@@ -122,7 +123,7 @@ See [Selectors and Element References](/deckuse/selectors) for every string sele
 
 Before building a targeted command, check:
 
-1. `value` contains the number of elements your workflow expects.
+1. `data.items` contains the number of elements your workflow expects.
 2. `kind`, `slideId`, `name`, and `text` identify the intended object.
 3. The returned `ref` comes from the current workspace, not from documentation or another presentation.
 4. The `revision` is still current when the mutation runs.
@@ -130,7 +131,7 @@ Before building a targeted command, check:
 Slide IDs such as `256` are stable presentation IDs, not one-based slide numbers. Query `kind=slide` to discover them.
 
 <Warning>
-  Every persisted mutation creates a new workspace revision. A reference that includes an older revision will then fail with `TRANSACTION_CONFLICT`. Query again before the next targeted mutation, or place related operations in one reviewed atomic batch.
+  Every persisted mutation creates a new workspace revision. The CLI does not reject a reference only because it carries an older revision. Pass `--expect-revision` with the revision you reviewed, and `apply` returns `TRANSACTION_CONFLICT` if the workspace has changed since.
 </Warning>
 
 ## Inspect or query?

@@ -26,7 +26,7 @@ description: "Pass JSON mutations to DeckUse, preview and persist changes, valid
     ```
   </Tab>
   <Tab title="JSON array">
-    A JSON array runs each top-level command in order. The CLI reloads the latest revision before every item.
+    A JSON array runs as one atomic batch and creates one revision.
 
     ```json
     [
@@ -61,7 +61,7 @@ description: "Pass JSON mutations to DeckUse, preview and persist changes, valid
   </Tab>
 </Tabs>
 
-The CLI stops at the first failed top-level command. A JSON array or JSONL stream is sequential, not atomic: earlier successful commands remain persisted if a later command fails. Use a `batch` command when all related mutations must succeed or fail together.
+Each `apply` call is atomic. If one command in an array or JSONL stream fails, nothing from that call is persisted.
 
 ## Read the mutation result
 
@@ -70,7 +70,10 @@ A persisted replacement returns the number of changed indexed nodes and the new 
 ```json
 {
   "ok": true,
-  "value": {
+  "command": "deckuse apply",
+  "revision": 2,
+  "warnings": [],
+  "data": {
     "changed": true,
     "matched": 1,
     "refs": [
@@ -78,13 +81,12 @@ A persisted replacement returns the number of changed indexed nodes and the new 
         "documentId": "/absolute/path/workspace",
         "elementId": "256:5",
         "path": "/ppt/slides/slide1.xml#256:5",
-        "revision": "mssob1ss-2943b374"
+        "revision": "1"
       }
     ],
     "diagnostics": [],
-    "revision": "mssobe6c-bdeb914a"
-  },
-  "diagnostics": []
+    "revision": "2"
+  }
 }
 ```
 
@@ -92,19 +94,13 @@ The returned refs describe the elements selected before the mutation. Query agai
 
 ## Preview a change
 
-Add `dryRun: true` to a mutation or batch to evaluate it without changing the package, index, revision, or operation log:
+Pass `--dry-run` to evaluate a change without changing the package, index, revision, or operation log. The CLI rejects a `dryRun` field in the JSON.
 
-```json
-{
-  "type": "replaceText",
-  "find": "FY2025",
-  "replace": "FY2026",
-  "selector": "kind=textbox",
-  "dryRun": true
-}
+```bash
+deckuse apply ./workspace --input replace.json --dry-run --json
 ```
 
-The result includes `dryRun: true`; its revision remains unchanged. A dry run checks the structural operation, not the visual appearance of the eventual slide.
+The result includes `data.dryRun: true`; its revision remains unchanged. A dry run checks the structural operation, not the visual appearance of the eventual slide.
 
 ## Change one exact element
 
@@ -122,17 +118,17 @@ Copy the returned `ref` into a command file:
   "ref": {
     "documentId": "/absolute/path/workspace",
     "elementId": "256:5",
-    "revision": "mssob1ss-2943b374"
+    "revision": "1"
   },
   "text": "Enterprise Revenue"
 }
 ```
 
 ```bash
-deckuse apply ./workspace --input set-title.json --json
+deckuse apply ./workspace --input set-title.json --expect-revision 1 --json
 ```
 
-Never copy example IDs into a different presentation. If another command has already changed the workspace, query again rather than deleting the revision from an unreviewed stale reference.
+Never copy example IDs into a different presentation. `--expect-revision` makes the command fail with `TRANSACTION_CONFLICT` if another command has changed the workspace since your query. Query again before you retry.
 
 ## Common mutation families
 
@@ -149,12 +145,12 @@ Never copy example IDs into a different presentation. If another command has alr
 
 The [JSON Command Reference](/deckuse/commands) provides runnable payload shapes for each family. The [PPTX Capabilities](/deckuse/reference/pptx-capabilities) page separates indexed objects from writable objects.
 
-## Validate and commit
+## Validate and export
 
 Run structural validation before export:
 
 ```bash
-deckuse validate ./workspace --level full --json
+deckuse validate ./workspace --json
 ```
 
 The following shortened response shows the fields normally used to gate export:
@@ -162,35 +158,40 @@ The following shortened response shows the fields normally used to gate export:
 ```json
 {
   "ok": true,
-  "value": {
+  "command": "deckuse validate",
+  "revision": 2,
+  "warnings": [],
+  "data": {
     "valid": true,
-    "revision": "mssobe6c-bdeb914a",
-    "capabilities": { "slides": { "add": true, "duplicate": true, "remove": true } }
-  },
-  "diagnostics": []
+    "revision": "2"
+  }
 }
 ```
 
-`--level` accepts `fast` or `full` and defaults to `full`. The current PPTX validator checks internal relationship targets; it does not render slides or validate every OOXML rule.
+Check `data.valid`, not only `ok`. Validation covers package integrity and relationships. It does not render slides or validate every OOXML rule.
 
 Export a new PPTX:
 
 ```bash
-deckuse commit ./workspace -o updated.pptx --json
+deckuse export ./updated.pptx --workspace ./workspace --json
 ```
 
 ```json
 {
   "ok": true,
-  "value": {
-    "destination": "/absolute/path/updated.pptx",
-    "revision": "mssobe6c-bdeb914a"
-  },
-  "diagnostics": []
+  "command": "deckuse export",
+  "revision": 2,
+  "warnings": [],
+  "data": {
+    "output": "/absolute/path/updated.pptx",
+    "revision": "2",
+    "valid": true,
+    "diagnostics": []
+  }
 }
 ```
 
-Without `-o`, DeckUse writes `<source-name>.deckuse.pptx` beside the original source. It refuses to overwrite an existing destination; add `--force` only when replacement is intentional.
+The output path is required, and its folder must exist. `export` replaces an existing file at the destination without asking. Use a new file name when you want to keep the earlier output. Export rebuilds the package from `source/` in the workspace.
 
 ## Verify the result
 

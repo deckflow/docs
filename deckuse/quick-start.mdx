@@ -8,7 +8,7 @@ This path runs entirely on your machine and requires no DeckFlow account or API 
 
 <Steps>
   <Step title="Install the CLI">
-    Install Node.js 20.19 or later, then install DeckUse from npm:
+    Install Git and Node.js 20.19 or later, then install DeckUse from npm:
 
     ```bash
     node --version
@@ -23,21 +23,21 @@ This path runs entirely on your machine and requires no DeckFlow account or API 
       -o input.pptx
     ```
 
-    This documentation fixture contains one editable text box with `Presentation Title Text`, so the following query and replacement have a known match. You can substitute your own PPTX after completing this path once.
+    This sample has one slide. One of its text boxes contains `Revenue 2025`, so the following search and replacement have a known match. You can substitute your own PPTX after completing this path once.
   </Step>
   <Step title="Create a workspace">
     ```bash
     deckuse init input.pptx ./workspace --json
     ```
 
-    Success returns `{ "ok": true, ... }` and creates `workspace/package.pptx` plus the `.deckuse` manifest, index, media cache, and operation log.
+    Success returns `{ "ok": true, ... }` and creates `workspace/package.pptx`, the unpacked `workspace/source/` parts, and the `.deckuse` manifest, index, and operation log. The new workspace is at revision `1`.
   </Step>
   <Step title="Inspect the matching element">
     ```bash
-    deckuse query ./workspace 'text=Presentation Title' --limit 10 --json
+    deckuse search text 'Revenue 2025' --workspace ./workspace --json
     ```
 
-    Confirm that the result contains exactly one text box whose `text` is `Presentation Title Text`. Keep the returned `ref` when a later command must change one exact object.
+    Confirm that `data.matches` contains exactly one text box whose `text` is `Revenue 2025`. The `target` value, such as `slide:1/shape:2`, identifies it.
   </Step>
   <Step title="Apply a reviewed replacement">
     Save this command as `replace.json`:
@@ -45,8 +45,8 @@ This path runs entirely on your machine and requires no DeckFlow account or API 
     ```json
     {
       "type": "replaceText",
-      "find": "Presentation Title Text",
-      "replace": "DeckUse Updated Title",
+      "find": "Revenue 2025",
+      "replace": "Revenue 2026",
       "selector": "kind=textbox",
       "limit": 1
     }
@@ -58,20 +58,20 @@ This path runs entirely on your machine and requires no DeckFlow account or API 
     deckuse apply ./workspace --input replace.json --json
     ```
 
-    The CLI supplies the protocol version, workspace ID, and current transaction revision for this top-level command. Check that `ok` is `true` and `value.matched` is greater than zero.
+    Check that `ok` is `true`, `data.matched` is `1`, and `revision` is now `2`. A command that matches nothing also returns `ok: true`, with `data.changed` set to `false`.
   </Step>
   <Step title="Validate and export">
     ```bash
     deckuse validate ./workspace --json
-    deckuse commit ./workspace -o updated.pptx --json
+    deckuse export ./updated.pptx --workspace ./workspace --json
     ```
 
-    `commit` refuses to replace an existing destination unless `--force` is present.
+    Check that `data.valid` is `true` in both results. `ok: true` alone means that the command ran, not that the file passed validation. `export` replaces an existing file at the destination without asking. Use a new file name when you want to keep the earlier output.
   </Step>
   <Step title="Verify the exported file">
     ```bash
     deckuse init updated.pptx ./verification --json
-    deckuse query ./verification 'text=DeckUse Updated Title' --limit 10 --json
+    deckuse search text 'Revenue 2026' --workspace ./verification --json
     test -s updated.pptx
     ```
 
@@ -81,7 +81,7 @@ This path runs entirely on your machine and requires no DeckFlow account or API 
     if (!(Test-Path updated.pptx) -or (Get-Item updated.pptx).Length -eq 0) { exit 1 }
     ```
 
-    Package validation does not check visual layout. Open or render `updated.pptx` before shipping it.
+    The search should return one match. Package validation does not check visual layout. Open or render `updated.pptx` before shipping it.
   </Step>
 </Steps>
 

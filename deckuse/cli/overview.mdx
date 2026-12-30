@@ -4,15 +4,15 @@ sidebarTitle: Overview
 description: "Install the DeckUse CLI and choose the right command path for inspecting, modifying, validating, and exporting a PPTX."
 ---
 
-The DeckUse CLI maintains an existing PPTX through a local workspace. Six shell commands cover the document lifecycle; all content mutations are expressed as JSON and passed to `apply`.
+The DeckUse CLI maintains an existing PPTX through a local workspace. This section covers the six shell commands of the document lifecycle and passes content changes to `apply` as JSON. Run `deckuse --help` for the other commands.
 
 ```text
-input.pptx → init → inspect / query → apply → validate → commit → updated.pptx
+input.pptx → init → inspect / query → apply → validate → export → updated.pptx
 ```
 
 ## Install and verify
 
-Install Node.js 20.19 or later, then install the CLI from npm:
+Install Git and Node.js 20.19 or later, then install the CLI from npm:
 
 ```bash
 node --version
@@ -28,13 +28,13 @@ DeckUse edits files locally and does not require a DeckFlow account or API key. 
 | Command | What it does | Continue with |
 | --- | --- | --- |
 | `init <input> <workspace>` | Import one PPTX into a persistent workspace | [Inspect and query](/deckuse/cli/inspect-and-query) |
-| `inspect <workspace>` | Return capabilities and the complete indexed structure | [Inspect and query](/deckuse/cli/inspect-and-query#inspect-the-document) |
+| `inspect --workspace <workspace>` | Return capabilities and the complete indexed structure | [Inspect and query](/deckuse/cli/inspect-and-query#inspect-the-document) |
 | `query <workspace> [selector]` | Find indexed elements that match a selector | [Inspect and query](/deckuse/cli/inspect-and-query#query-for-candidates) |
 | `apply <workspace>` | Execute JSON mutation commands from a file or stdin | [Apply and export](/deckuse/cli/apply-and-export) |
-| `validate <workspace>` | Check internal PPTX relationships before export | [Validate and commit](/deckuse/cli/apply-and-export#validate-and-commit) |
-| `commit <workspace>` | Export the workspace as another PPTX | [Validate and commit](/deckuse/cli/apply-and-export#validate-and-commit) |
+| `validate <workspace>` | Check internal PPTX relationships before export | [Validate and export](/deckuse/cli/apply-and-export#validate-and-export) |
+| `export <output.pptx> --workspace <workspace>` | Export the workspace as another PPTX | [Validate and export](/deckuse/cli/apply-and-export#validate-and-export) |
 
-Mutations such as `replaceText`, `setProperties`, `setTransform`, `add`, `remove`, `duplicate`, and `replacePicture` are JSON command types, not separate shell subcommands. See the [JSON Command Reference](/deckuse/commands) for their payloads.
+Mutations such as `replaceText`, `setProperties`, `setTransform`, `add`, `remove`, `duplicate`, and `replacePicture` are JSON command types that you pass to `apply`. See the [JSON Command Reference](/deckuse/commands) for their payloads.
 
 ## A minimal CLI path
 
@@ -44,7 +44,7 @@ deckuse query ./workspace 'text=2025' --limit 100 --json
 printf '%s\n' '{"type":"replaceText","find":"2025","replace":"2026"}' \
   | deckuse apply ./workspace --json
 deckuse validate ./workspace --json
-deckuse commit ./workspace -o updated.pptx --json
+deckuse export ./updated.pptx --workspace ./workspace --json
 ```
 
 Do not skip the query merely because `replaceText` accepts a global search. Review the candidates before a bulk mutation, and use a returned element reference when one exact object must change.
@@ -71,5 +71,5 @@ Command-specific help is available locally:
 ```bash
 deckuse query --help
 deckuse help apply
-deckuse commit --help
+deckuse export --help
 ```

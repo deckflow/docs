@@ -4,7 +4,7 @@ sidebarTitle: 自动化与输出
 description: "在脚本和 CI 中可靠处理 DeckUse CLI 的 JSON、诊断信息、输出流、退出状态和版本冲突。"
 ---
 
-DeckUse 把命令结果封装写入标准输出，把命令用法错误或 JSON 解析错误写入标准错误。自动化程序应同时判断进程退出状态和 JSON 中的 `ok` 字段。
+使用 `--json` 时，DeckUse 会把一条结果封装写入标准输出，命令用法错误和 JSON 解析错误也是如此。自动化程序应同时判断进程退出状态和 JSON 中的 `ok` 字段。
 
 ## 单行与缩进 JSON
 
@@ -16,43 +16,39 @@ deckuse query ./workspace 'text=Revenue' --json
 
 `--json` 只改变输出排版，不会切换结果字段。
 
-## 每条输入对应一条结果
+## 每次调用返回一条结果
 
-`apply` 可以接收一个对象、JSON 数组或 JSON Lines。每条顶层输入命令都会产生一条结果。使用 `--json` 时，两条 JSONL 命令会产生两行输出：
+`apply` 可以接收一个对象、JSON 数组或 JSON Lines。每次调用都是原子的，最多生成一个新版本，并返回一条结果。传入多条命令时，`data.results` 中每条命令对应一项：
 
-```jsonl
-{"ok":true,"value":{"changed":true,"diagnostics":[],"revision":"mssoc3fw-8898b2b3"},"diagnostics":[]}
-{"ok":true,"value":{"changed":true,"diagnostics":[],"revision":"mssoc3s5-2e4d8839"},"diagnostics":[]}
+```json
+{"ok":true,"command":"deckuse apply","revision":2,"warnings":[],"data":{"results":[{"changed":true,"matched":1},{"changed":true,"matched":1}],"revision":"2"}}
 ```
 
-遇到第一条 `ok: false` 结果后，CLI 会停止。失败前已经产生的结果，对应之前已经持久化的命令。
+任意一条命令失败时，本次调用返回 `ok: false`，并且不保存任何修改。
 
 ## 退出状态
 
-| 状态码 | 含义 | 输出位置 |
-| ---: | --- | --- |
-| `0` | 所有已执行命令都返回 `ok: true` | 结果 JSON 写入标准输出 |
-| `1` | 有效的 DeckUse 命令返回 `ok: false` | 失败结果写入标准输出 |
-| `2` | 参数、文件读取或 JSON 解析在执行前失败 | 可读错误信息写入标准错误 |
+| 状态码 | 含义 |
+| ---: | --- |
+| `0` | 命令返回 `ok: true` |
+| `1` | 命令已执行，但返回 `ok: false` |
+| `2` | 参数、输入文件或 JSON 无法使用，没有执行任何操作 |
 
-未使用 `--force` 覆盖现有目标文件，属于命令执行失败：
+使用 `--json` 时，三种情况都会在标准输出中返回结果封装。例如，JSON 语法错误的退出状态为 `2`：
 
 ```json
 {
   "ok": false,
+  "command": "deckuse apply",
+  "warnings": [],
   "error": {
-    "code": "IO_ERROR",
-    "message": "Destination exists: /absolute/path/updated.pptx"
-  },
-  "diagnostics": []
+    "code": "INVALID_INPUT",
+    "message": "Expected property name or '}' in JSON at position 1 (line 1 column 2)"
+  }
 }
 ```
 
-JSON 语法错误不会产生结果封装：
-
-```text
-deckuse: Expected property name or '}' in JSON at position 1
-```
+导出目标已经存在不属于错误。`export` 会直接替换该文件，需要保留时请在脚本中自行检查路径。
 
 ## 在 Shell 中检查结果
 
@@ -62,60 +58,54 @@ deckuse: Expected property name or '}' in JSON at position 1
 
 ```bash
 deckuse query ./workspace 'slide=256 text=Revenue' --limit 2 --json \
-  | jq -e '.ok and (.value | length == 1)' > /dev/null
+  | jq -e '.ok and (.data.items | length == 1)' > /dev/null
 ```
 
 要求操作产生了持久化修改：
 
 ```bash
 deckuse apply ./workspace --input change.json --json \
-  | jq -e '.ok and .value.changed and (.value.revision | length > 0)' > /dev/null
+  | jq -e '.ok and .data.changed' > /dev/null
 ```
 
-处理 JSONL 结果时，应检查每一行，而不是只读取最后一条：
+传入多条命令时，要求每一条都产生修改：
 
 ```bash
 set -o pipefail
 deckuse apply ./workspace --input changes.jsonl --json \
-  | jq -s -e 'all(.ok == true)' > /dev/null
+  | jq -e '.ok and all(.data.results[]; .changed)' > /dev/null
 ```
 
-`jq -s` 会把所有结果读入数组并逐项判断；`pipefail` 还可以保留 DeckUse 自身的非零退出状态。
+`pipefail` 还可以保留 DeckUse 自身的非零退出状态。
 
 ## 在 PowerShell 中检查结果
 
 ```powershell
 $result = deckuse validate .\workspace --json | ConvertFrom-Json
-if ($LASTEXITCODE -ne 0 -or -not $result.ok -or -not $result.value.valid) {
-  exit 1
-}
-```
-
-当 `apply` 包含多条顶层命令时，应逐行解析输出：
-
-```powershell
-$results = deckuse apply .\workspace --input changes.jsonl --json |
-  ForEach-Object { $_ | ConvertFrom-Json }
-
-if ($LASTEXITCODE -ne 0 -or @($results | Where-Object { -not $_.ok }).Count -gt 0) {
+if ($LASTEXITCODE -ne 0 -or -not $result.ok -or -not $result.data.valid) {
   exit 1
 }
 ```
 
 ## 明确处理工作区版本
 
-每次持久化修改都会生成新的版本。执行每条顶层 `apply` 命令前，CLI 会重新读取当前事务版本，但定向修改使用的 `ref` 仍可能包含旧版本。
+每次持久化修改都会生成新的版本。默认情况下，`apply` 针对最新版本执行，即使 `ref` 携带的是旧版本。请通过 `--expect-revision` 传入检查时的版本来保护修改：
 
-过期引用会返回：
+```bash
+deckuse apply ./workspace --input change.json --expect-revision 1 --json
+```
+
+工作区已经变化时，命令会返回：
 
 ```json
 {
   "ok": false,
+  "command": "deckuse apply",
+  "warnings": [],
   "error": {
     "code": "TRANSACTION_CONFLICT",
-    "message": "Expected revision mssob1ss-2943b374, current mssoc3s5-2e4d8839"
-  },
-  "diagnostics": []
+    "message": "Expected revision 1, current 4"
+  }
 }
 ```
 
@@ -126,7 +116,7 @@ if ($LASTEXITCODE -ne 0 -or @($results | Where-Object { -not $_.ok }).Count -gt 
 3. 使用新引用重新构造命令。
 4. 重试已经复核的操作。
 
-不要自动删除引用中的版本，也不要把旧修改直接重试到已经变化的工作区。
+不要在没有复核工作区变化的情况下，直接调高 `--expect-revision` 并重试旧修改。
 
 ## 成功时也要处理诊断信息
 

@@ -8,7 +8,7 @@ description: "安装 DeckUse，检查并替换已知 PPTX 中的文本，校验�
 
 <Steps>
   <Step title="安装 CLI">
-    请先安装 Node.js 20.19 或更高版本，再从 npm 安装 DeckUse：
+    请先安装 Git 和 Node.js 20.19 或更高版本，再从 npm 安装 DeckUse：
 
     ```bash
     node --version
@@ -23,21 +23,21 @@ description: "安装 DeckUse，检查并替换已知 PPTX 中的文本，校验�
       -o input.pptx
     ```
 
-    这份文档示例中有且只有一个可编辑文本框包含 `Presentation Title Text`，所以下面的查询和替换都有确定结果。首次跑通后，可以换成自己的 PPTX。
+    这份示例只有一张幻灯片，其中一个文本框的内容是 `Revenue 2025`，所以下面的搜索和替换都有确定结果。首次跑通后，可以换成自己的 PPTX。
   </Step>
   <Step title="创建工作区">
     ```bash
     deckuse init input.pptx ./workspace --json
     ```
 
-    成功时返回 `{ "ok": true, ... }`，并创建 `workspace/package.pptx`，以及 `.deckuse` 下的清单、索引、媒体缓存和操作日志。
+    成功时返回 `{ "ok": true, ... }`，并创建 `workspace/package.pptx`、解包后的 `workspace/source/`，以及 `.deckuse` 下的清单、索引和操作日志。新工作区的版本为 `1`。
   </Step>
   <Step title="检查匹配元素">
     ```bash
-    deckuse query ./workspace 'text=Presentation Title' --limit 10 --json
+    deckuse search text 'Revenue 2025' --workspace ./workspace --json
     ```
 
-    确认结果中只有一个文本框，并且 `text` 为 `Presentation Title Text`。后续命令需要精确修改单个对象时，请保留查询返回的 `ref`。
+    确认 `data.matches` 中只有一个文本框，并且 `text` 为 `Revenue 2025`。`target` 的值（例如 `slide:1/shape:2`）标识这个元素。
   </Step>
   <Step title="执行确认后的替换">
     把下面的命令保存为 `replace.json`：
@@ -45,8 +45,8 @@ description: "安装 DeckUse，检查并替换已知 PPTX 中的文本，校验�
     ```json
     {
       "type": "replaceText",
-      "find": "Presentation Title Text",
-      "replace": "DeckUse Updated Title",
+      "find": "Revenue 2025",
+      "replace": "Revenue 2026",
       "selector": "kind=textbox",
       "limit": 1
     }
@@ -58,20 +58,20 @@ description: "安装 DeckUse，检查并替换已知 PPTX 中的文本，校验�
     deckuse apply ./workspace --input replace.json --json
     ```
 
-    CLI 会为这条顶层命令补充协议版本、工作区 ID 和当前事务版本。请确认 `ok` 为 `true`，并且 `value.matched` 大于零。
+    请确认 `ok` 为 `true`、`data.matched` 为 `1`，并且 `revision` 变为 `2`。没有匹配到内容时同样返回 `ok: true`，但 `data.changed` 为 `false`。
   </Step>
   <Step title="校验并导出">
     ```bash
     deckuse validate ./workspace --json
-    deckuse commit ./workspace -o updated.pptx --json
+    deckuse export ./updated.pptx --workspace ./workspace --json
     ```
 
-    目标文件已存在时，`commit` 会拒绝覆盖；明确需要覆盖时再添加 `--force`。
+    请确认两条结果中的 `data.valid` 都为 `true`。仅有 `ok: true` 只表示命令已执行，不代表文件通过校验。目标文件已存在时，`export` 会直接覆盖，不会提示。需要保留之前的输出时，请换一个文件名。
   </Step>
   <Step title="验证导出文件">
     ```bash
     deckuse init updated.pptx ./verification --json
-    deckuse query ./verification 'text=DeckUse Updated Title' --limit 10 --json
+    deckuse search text 'Revenue 2026' --workspace ./verification --json
     test -s updated.pptx
     ```
 
@@ -81,7 +81,7 @@ description: "安装 DeckUse，检查并替换已知 PPTX 中的文本，校验�
     if (!(Test-Path updated.pptx) -or (Get-Item updated.pptx).Length -eq 0) { exit 1 }
     ```
 
-    文件包校验不检查视觉布局。交付前请打开或渲染 `updated.pptx`。
+    搜索应返回一条匹配。文件包校验不检查视觉布局。交付前请打开或渲染 `updated.pptx`。
   </Step>
 </Steps>
 

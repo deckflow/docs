@@ -26,7 +26,7 @@ description: "向 DeckUse 提交 JSON 修改命令，预演或保存修改，校
     ```
   </Tab>
   <Tab title="JSON 数组">
-    JSON 数组中的顶层命令会依次执行。每执行一项前，CLI 都会重新读取最新版本。
+    JSON 数组作为一个原子批处理执行，只生成一个新版本。
 
     ```json
     [
@@ -61,7 +61,7 @@ description: "向 DeckUse 提交 JSON 修改命令，预演或保存修改，校
   </Tab>
 </Tabs>
 
-遇到第一条失败的顶层命令后，CLI 会停止执行。JSON 数组和 JSONL 都是顺序执行，不具备原子性：后续命令失败时，之前成功的命令已经保存。需要全部成功或全部失败时，应使用 `batch` 命令。
+每次 `apply` 调用都是原子的。数组或 JSONL 中任意一条命令失败时，本次调用的所有修改都不会保存。
 
 ## 读取修改结果
 
@@ -70,7 +70,10 @@ description: "向 DeckUse 提交 JSON 修改命令，预演或保存修改，校
 ```json
 {
   "ok": true,
-  "value": {
+  "command": "deckuse apply",
+  "revision": 2,
+  "warnings": [],
+  "data": {
     "changed": true,
     "matched": 1,
     "refs": [
@@ -78,13 +81,12 @@ description: "向 DeckUse 提交 JSON 修改命令，预演或保存修改，校
         "documentId": "/absolute/path/workspace",
         "elementId": "256:5",
         "path": "/ppt/slides/slide1.xml#256:5",
-        "revision": "mssob1ss-2943b374"
+        "revision": "1"
       }
     ],
     "diagnostics": [],
-    "revision": "mssobe6c-bdeb914a"
-  },
-  "diagnostics": []
+    "revision": "2"
+  }
 }
 ```
 
@@ -92,19 +94,13 @@ description: "向 DeckUse 提交 JSON 修改命令，预演或保存修改，校
 
 ## 预演修改
 
-在修改或批处理中增加 `dryRun: true`，可以在不改变文件包、索引、版本和操作日志的情况下检查操作：
+传入 `--dry-run`，可以在不改变文件包、索引、版本和操作日志的情况下检查操作。CLI 不接受 JSON 中的 `dryRun` 字段。
 
-```json
-{
-  "type": "replaceText",
-  "find": "FY2025",
-  "replace": "FY2026",
-  "selector": "kind=textbox",
-  "dryRun": true
-}
+```bash
+deckuse apply ./workspace --input replace.json --dry-run --json
 ```
 
-结果中会包含 `dryRun: true`，工作区版本保持不变。预演只能检查结构化操作，不能判断修改后的视觉效果。
+结果中会包含 `data.dryRun: true`，工作区版本保持不变。预演只能检查结构化操作，不能判断修改后的视觉效果。
 
 ## 修改一个确定元素
 
@@ -122,17 +118,17 @@ deckuse query ./workspace 'slide=256 text=Revenue' --limit 10 --json
   "ref": {
     "documentId": "/absolute/path/workspace",
     "elementId": "256:5",
-    "revision": "mssob1ss-2943b374"
+    "revision": "1"
   },
   "text": "Enterprise Revenue"
 }
 ```
 
 ```bash
-deckuse apply ./workspace --input set-title.json --json
+deckuse apply ./workspace --input set-title.json --expect-revision 1 --json
 ```
 
-不要把示例 ID 复制到其他演示文稿。如果工作区已经被另一条命令修改，应重新查询目标，而不是直接删除未经复核的旧引用中的版本字段。
+不要把示例 ID 复制到其他演示文稿。`--expect-revision` 会在工作区于查询之后被其他命令修改时，让命令以 `TRANSACTION_CONFLICT` 失败。重试前请重新查询。
 
 ## 常用修改类型
 
@@ -149,12 +145,12 @@ deckuse apply ./workspace --input set-title.json --json
 
 [JSON 命令参考](/zh/deckuse/commands)提供了各类操作可执行的请求结构。[PPTX 能力](/zh/deckuse/reference/pptx-capabilities)则区分了可以索引的对象和可以修改的对象。
 
-## 校验并提交
+## 校验并导出
 
 导出前执行结构校验：
 
 ```bash
-deckuse validate ./workspace --level full --json
+deckuse validate ./workspace --json
 ```
 
 下面的缩略结果展示了决定是否导出时通常使用的字段：
@@ -162,35 +158,40 @@ deckuse validate ./workspace --level full --json
 ```json
 {
   "ok": true,
-  "value": {
+  "command": "deckuse validate",
+  "revision": 2,
+  "warnings": [],
+  "data": {
     "valid": true,
-    "revision": "mssobe6c-bdeb914a",
-    "capabilities": { "slides": { "add": true, "duplicate": true, "remove": true } }
-  },
-  "diagnostics": []
+    "revision": "2"
+  }
 }
 ```
 
-`--level` 接受 `fast` 或 `full`，默认为 `full`。当前 PPTX 校验器检查内部关系指向的目标是否存在，不会渲染幻灯片，也不会验证全部 OOXML 规则。
+请检查 `data.valid`，不要只看 `ok`。校验覆盖文件包完整性和内部关系，不会渲染幻灯片，也不会验证全部 OOXML 规则。
 
 导出新的 PPTX：
 
 ```bash
-deckuse commit ./workspace -o updated.pptx --json
+deckuse export ./updated.pptx --workspace ./workspace --json
 ```
 
 ```json
 {
   "ok": true,
-  "value": {
-    "destination": "/absolute/path/updated.pptx",
-    "revision": "mssobe6c-bdeb914a"
-  },
-  "diagnostics": []
+  "command": "deckuse export",
+  "revision": 2,
+  "warnings": [],
+  "data": {
+    "output": "/absolute/path/updated.pptx",
+    "revision": "2",
+    "valid": true,
+    "diagnostics": []
+  }
 }
 ```
 
-不指定 `-o` 时，DeckUse 会在源文件旁写入 `<source-name>.deckuse.pptx`。目标文件已经存在时会拒绝覆盖；只有明确需要替换时才添加 `--force`。
+必须指定输出路径，并且所在目录需要已经存在。目标文件已存在时，`export` 会直接覆盖，不会提示。需要保留之前的输出时，请换一个文件名。导出时会用工作区中的 `source/` 重新构建文件包。
 
 ## 验证结果
 

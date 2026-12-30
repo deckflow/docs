@@ -29,7 +29,7 @@ deckuse query ./workspace 'text~=https?://' --limit 1000 --json
 deckuse query ./workspace 'slide=256 kind=picture' --json
 ```
 
-字符串选择器中的值不能包含空格，因为空格用于分隔条件。值本身必须包含空格时，请改用较短且无歧义的子串、不含字面空格的正则表达式，或在 Node.js API 中使用结构化选择器。
+字符串选择器中的值不能包含空格，因为空格用于分隔条件。值本身必须包含空格时，请改用 `deckuse search text`、较短且无歧义的子串、不含字面空格的正则表达式，或在 Node.js API 中使用结构化选择器。
 
 ## 结构化选择器
 
@@ -58,16 +58,16 @@ JSON 命令和 Node.js API 还可以传入包含以下可选字段的对象：
   "documentId": "/absolute/path/workspace",
   "elementId": "256:10",
   "path": "/ppt/slides/slide1.xml#256:10",
-  "revision": "msok74co-006861c9"
+  "revision": "1"
 }
 ```
 
 - `documentId` 标识工作区。
 - `elementId` 由演示文稿幻灯片 ID 和元素的 OOXML 非可视 ID 路径组成。
 - `path` 提供结构路径形式的定位方式。
-- `revision` 防止精确修改使用已经过期的引用。
+- `revision` 记录读取引用时的版本。在 CLI 中传给 `--expect-revision`，或在 API 中作为 `transactionId`，可以在工作区变化时停止执行。
 
-每次持久化修改都会生成新的工作区版本。一次修改完成后，请重新查询，再执行下一项带版本引用的精确修改；或者把同一版本上准备好的相关修改放入一个原子批处理。不要把示例 ID 复制到其他演示文稿中。
+每次持久化修改都会生成新的工作区版本。一次修改完成后，请重新查询，再执行下一项精确修改；或者把同一版本上准备好的相关修改放入一个原子批处理。不要把示例 ID 复制到其他演示文稿中。
 
 <Note>
   幻灯片 ID 是 PowerPoint 文件内部的演示文稿 ID，不是从 1 开始的页码。请查询 `kind=slide`，获取当前文件中的实际 ID。

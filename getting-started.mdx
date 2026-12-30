@@ -90,10 +90,10 @@ npm install -g @deckflow/deckuse
 deckuse --version
 curl -fL https://raw.githubusercontent.com/deckflow/docs/legacy/images/deckuse-sample.pptx -o input.pptx
 deckuse init input.pptx ./workspace --json
-printf '%s\n' '{"type":"replaceText","find":"Presentation Title Text","replace":"DeckUse Updated Title","selector":"kind=textbox","limit":1}' \
+printf '%s\n' '{"type":"replaceText","find":"Revenue 2025","replace":"Revenue 2026","selector":"kind=textbox","limit":1}' \
   | deckuse apply ./workspace --json
 deckuse validate ./workspace --json
-deckuse commit ./workspace -o updated.pptx --json
+deckuse export ./updated.pptx --workspace ./workspace --json
 ```
 
 DeckUse works locally through a versioned workspace. Its CLI can inspect and query PPTX structure, update text, properties and geometry, add/duplicate/remove supported slides and elements, work with pictures, tables and chart caches, then export another PPTX. Follow the [DeckUse Quickstart](/deckuse/quick-start) for prerequisites, expected query output, and final verification.
