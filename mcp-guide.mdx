@@ -43,7 +43,12 @@ For example, add the presentation server to Claude Code:
 claude mcp add --transport http deckflow-pptx {{mcpUrl}}/v1/pptx
 ```
 
-Open `/mcp` in Claude Code and complete the authorization. Then check that the tool list contains `inspect_pptx`. For the other servers, see [Remote MCP](https://github.com/deckflow/deckflow#remote-mcp).
+Open `/mcp` in Claude Code and complete the authorization. Then check that the tool list contains `inspect_pptx`. For HTML or general file processing, run only the command you need. After authorization, check the tool list for `html_to_pptx` or `convert_file`.
+
+```bash
+claude mcp add --transport http deckflow-html2pptx {{mcpUrl}}/v1/html2pptx
+claude mcp add --transport http deckflow-tools {{mcpUrl}}/v1/tools
+```
 
 To inspect files without uploading them, DeckProbe has its own [local MCP server](https://github.com/deckflow/deckprobe/tree/main/packages/mcp#install). Limit the directories it can read before you connect it.
 
