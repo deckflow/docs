@@ -1,32 +1,40 @@
 ---
-title: "Install the DeckOps SDK"
-sidebarTitle: "Installation"
-description: "Install the DeckOps SDK for Node.js or the browser, and give it credentials."
+title: "Build the DeckOps SDK from source"
+sidebarTitle: "Build from source"
+description: "Build the DeckOps SDK from GitHub source for Node.js or the browser, or install the CLI from npm."
 ---
 
-The DeckOps SDK is `@deckflow/deckops-sdk`. The [DeckOps CLI](/cli/deckops/installation) is a separate package. The Node.js entry needs Node.js 22.18 or later.
+The [DeckOps SDK](https://github.com/deckflow/deckops/tree/main/packages/sdk) is available only as source on GitHub. To process files from a terminal, install the [DeckOps CLI](/cli/deckops/installation) from npm. Keep optional dependencies enabled for local file inspection.
 
 ```bash
-npm install @deckflow/deckops-sdk --include=optional
+npm install -g deckops --include=optional
+deckops formats --json
 ```
 
-Keep optional dependencies enabled for local `probe` calls. They use the DeckProbe engine.
+## Build the SDK
 
-<Note>
-  If your npm settings route the `@deckflow` scope to GitHub Packages, add `--@deckflow:registry=https://registry.npmjs.org/` to the install command.
-</Note>
+Use Node.js 22.18 or later and pnpm 9.15.0. Run these commands to build both entries from the same checkout.
 
-| Entry | Import | Probe |
+```bash
+git clone https://github.com/deckflow/deckops.git
+cd deckops
+pnpm install --frozen-lockfile
+pnpm build
+```
+
+| Entry | Build output | Local probe |
 | --- | --- | --- |
-| Node.js | `@deckflow/deckops-sdk` | Yes |
-| Browser | `@deckflow/deckops-sdk/browser` | No |
+| Node.js | `packages/sdk/dist/index.js` | Yes, with the optional DeckProbe engine |
+| Browser | `packages/sdk/dist/browser/index.js` | No |
 
 ## Credentials
 
-In Node.js, `createClient()` reads the same credentials as the CLI: options you pass, then environment variables, then the credential file that `deckops auth login` writes. See [Configuration](/cli/deckops/configuration).
+In Node.js, `createClient()` checks the options you pass, then environment variables, then the credential file that `deckops auth login` writes. See [Configuration](/cli/deckops/configuration).
+
+Import the local build from a module at the repository root.
 
 ```ts
-import { createClient } from "@deckflow/deckops-sdk";
+import { createClient } from "./packages/sdk/dist/index.js";
 
 const ops = createClient();
 ```

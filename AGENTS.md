@@ -18,7 +18,7 @@
 
 ## Terminology
 
-- There are two products. **DeckFlow** is the document platform. **DeckOps** is the document processing tools product. Write the platform's name as DeckFlow everywhere in prose. Other spellings appear only inside real identifiers, such as the key prefix `dbk_`. The published packages are `@deckflow/sdk` and `deckflow` for DeckFlow, and `@deckflow/deckops-sdk` and `deckops` for DeckOps.
+- There are two products. **DeckFlow** is the document platform. **DeckOps** is the document processing tools product. Write the platform's name as DeckFlow everywhere in prose. Other spellings appear only inside real identifiers, such as the key prefix `dbk_`. The npm packages are `@deckflow/sdk` and `deckflow` for DeckFlow, and `deckops` for the DeckOps CLI. The DeckOps SDK is available as source on GitHub. Use local imports from a source build in SDK examples.
 - Use "library" for the place where documents live, "space" for the tenant container, "folder", "file", and "revision" (not "version" when you mean the resource). These are the API's terms. The pages `deckflow/core/workspaces` and `deckflow/core/documents` introduce "workspace" and "document" once and then use "space" and "file".
 - Use "exact search" for `search.find`, "semantic search" for `search.query`, and "answers" for `search.answer`.
 - Use "share page" and "album" (lowercase in prose).
