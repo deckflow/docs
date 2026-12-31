@@ -11,7 +11,7 @@ description: "Probe, convert, extract, and render documents from Node.js or the 
 Probe runs on your machine. It needs no client and sends no request.
 
 ```ts
-import { probe } from "@deckops/sdk";
+import { probe } from "@deckflow/deckops-sdk";
 
 const report = await probe("report.pdf", { targets: ["page_count"] });
 const count = report.results["pdf.page_count"];
@@ -29,7 +29,7 @@ Check `status` before you use a value. A missing value does not mean zero pages.
 `convert`, `extract`, and `render` upload the document and may use credits.
 
 ```ts
-import { createClient } from "@deckops/sdk";
+import { createClient } from "@deckflow/deckops-sdk";
 
 const ops = createClient();
 
@@ -47,7 +47,7 @@ Every call takes `signal`, `spaceId`, `timeout` (seconds for the whole call, def
 ## In the browser
 
 ```ts
-import { createClient } from "@deckops/sdk/browser";
+import { createClient } from "@deckflow/deckops-sdk/browser";
 
 const ops = createClient({ apiBase: "/api/deckops" });
 
@@ -62,7 +62,7 @@ console.log(markdown.content);
 Failures are `DeckOpsError` objects with `code`, `message`, `hint`, and `taskId`. The codes are the same as in the [CLI](/cli/deckops/output-and-jobs#exit-codes).
 
 ```ts
-import { isDeckOpsError } from "@deckops/sdk";
+import { isDeckOpsError } from "@deckflow/deckops-sdk";
 
 try {
   await ops.convert("report.pdf");

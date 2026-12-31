@@ -4,25 +4,29 @@ sidebarTitle: "Installation"
 description: "Install the DeckOps SDK for Node.js or the browser, and give it credentials."
 ---
 
-The DeckOps SDK is `@deckops/sdk`. The [DeckOps CLI](/cli/deckops/installation) is a separate package. The Node.js entry needs Node.js 22.18 or later.
+The DeckOps SDK is `@deckflow/deckops-sdk`. The [DeckOps CLI](/cli/deckops/installation) is a separate package. The Node.js entry needs Node.js 22.18 or later.
 
 ```bash
-npm install @deckops/sdk --include=optional
+npm install @deckflow/deckops-sdk --include=optional
 ```
 
-`probe` uses the DeckProbe engine, an optional dependency. If version 5.0.0 reports `unsupported` for `probe`, upgrade to 5.0.1 or later with optional dependencies enabled.
+Keep optional dependencies enabled for local `probe` calls. They use the DeckProbe engine.
+
+<Note>
+  If your npm settings route the `@deckflow` scope to GitHub Packages, add `--@deckflow:registry=https://registry.npmjs.org/` to the install command.
+</Note>
 
 | Entry | Import | Probe |
 | --- | --- | --- |
-| Node.js | `@deckops/sdk` | Yes |
-| Browser | `@deckops/sdk/browser` | No |
+| Node.js | `@deckflow/deckops-sdk` | Yes |
+| Browser | `@deckflow/deckops-sdk/browser` | No |
 
 ## Credentials
 
 In Node.js, `createClient()` reads the same credentials as the CLI: options you pass, then environment variables, then the credential file that `deckops auth login` writes. See [Configuration](/cli/deckops/configuration).
 
 ```ts
-import { createClient } from "@deckops/sdk";
+import { createClient } from "@deckflow/deckops-sdk";
 
 const ops = createClient();
 ```
