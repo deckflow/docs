@@ -1,41 +1,104 @@
 ---
 title: "Process stored documents"
 sidebarTitle: "Stored documents"
-description: "Turn a revision of a stored file into an HTML package or page screenshots, and poll until the result is ready."
+description: "Turn a revision of a stored file into a PDF, page screenshots, or HTML, and poll until the result is ready."
 ---
 
 import Stub from "/snippets/stub.mdx";
 
 <Stub />
 
-A conversion takes one revision of a file in your library and produces an [artifact](/deckflow/ops/output-artifacts) from it. Conversions run in the background: you start one, then poll until it finishes.
+A conversion takes one revision of a file in your library and produces an [artifact](/deckflow/ops/output-artifacts) from it. Conversions run in the background: you start one, then poll until it finishes. The source file does not change.
 
 To process a file that is not in your library, use [DeckOps](/deckops).
 
 ## Targets
 
-| Target | Output | Accepts | Options |
-| --- | --- | --- | --- |
-| `htmlPackage` | A ZIP archive with an HTML rendering of the document | PPTX, DOCX | None |
-| `screenshots` | One image per page or slide | PPTX, PDF, DOCX, Keynote | `resolution` (required): `720`, `1920`, or `2560` |
+| Target | Output | Accepts |
+| --- | --- | --- |
+| `pdf` | A PDF file | DOCX, Keynote |
+| `screenshots` | One image per page or slide | PPTX, PDF, DOCX, Keynote |
+| `htmlPackage` | An HTML version of the document, with its resources | PPTX, DOCX |
 
-A target that does not accept the file's format, or options the target does not define, return `422`.
+Screenshots are at most 1280 pixels wide. You can leave `options` out. The only value that `options.resolution` accepts is `1280`, and only for `screenshots`.
+
+A target that does not accept the file's format, or an option that the target does not accept, returns `422`.
 
 ## Run a conversion
 
+<Warning>
+  A conversion saves its output in your space. The output counts toward storage, and the job may use credits.
+</Warning>
+
 <Steps>
   <Step title="Start the conversion">
-    ```bash
-    curl -X POST "{{apiBaseUrl}}/spaces/$SPACE_ID/files/$FILE_ID/revisions/$REVISION_ID/conversions" \
+    <CodeGroup>
+    ```bash cURL
+    curl "{{apiBaseUrl}}/spaces/$SPACE_ID/files/$FILE_ID/revisions/$REVISION_ID/conversions" \
       -H "Authorization: Bearer $DECKFLOW_API_KEY" \
       -H "Content-Type: application/json" \
-      -d '{"target": "screenshots", "options": {"resolution": 1920}}'
+      -d '{"target": "screenshots"}'
     ```
 
+    ```ts TypeScript
+    const job = await client.call("conversion.add", {
+      spaceId,
+      fileId,
+      revisionId,
+      target: "screenshots",
+    });
+    ```
+    </CodeGroup>
+
     The call returns `202` with the operation. Starting a conversion needs the editor role and a write key.
+
+    ```json conversion.add
+    {
+      "operationId": "op_123",
+      "revisionId": "rev_7",
+      "target": "screenshots",
+      "options": { "resolution": 1280 },
+      "status": "queued",
+      "phase": "dispatch",
+      "retryCount": 0,
+      "attemptCount": 0,
+      "retryable": false,
+      "errorCode": null,
+      "outputs": []
+    }
+    ```
   </Step>
   <Step title="Poll the operation">
-    Call `GET .../conversions/{operationId}` until `status` is `succeeded`, `failed`, or `cancelled`.
+    Call `GET .../conversions/{operationId}` until `status` is `succeeded`, `failed`, or `cancelled`. A finished operation lists its `outputs`, up to 100:
+
+    ```json conversion.detail
+    {
+      "operationId": "op_123",
+      "revisionId": "rev_7",
+      "target": "screenshots",
+      "options": { "resolution": 1280 },
+      "status": "succeeded",
+      "phase": "completed",
+      "retryCount": 0,
+      "attemptCount": 1,
+      "retryable": false,
+      "errorCode": null,
+      "outputs": [
+        {
+          "artifactId": "artifact_123",
+          "itemId": "item_1",
+          "role": "primary",
+          "ordinal": 0,
+          "locator": { "page": 1, "width": 1280, "height": 720 },
+          "format": "webp",
+          "packaging": "single",
+          "mediaType": "image/webp"
+        }
+      ]
+    }
+    ```
+
+    When `truncated` is present and not `null`, only the first `kept` of `pages` pages were converted.
   </Step>
   <Step title="Fetch the output">
     Read the result as described in [Output artifacts](/deckflow/ops/output-artifacts).
@@ -49,10 +112,24 @@ A target that does not accept the file's format, or options the target does not 
 | `queued` | Waiting for capacity. |
 | `running` | In progress. |
 | `succeeded` | The artifact is ready. The same request returns it again without converting twice. |
-| `failed` | The conversion failed. When the response says `retryable` is `true`, retry it with `POST .../conversions/{operationId}/retry`. |
+| `failed` | The conversion failed. When the response says `retryable` is `true`, retry it with `POST .../conversions/{operationId}/retry`, up to three times. |
+| `cancelRequested` | The conversion is stopping. Keep polling. |
 | `cancelled` | The source revision was deleted or is no longer available. |
 
 Routes are in the [conversions reference](/api/conversions).
 
-{/* TODO: response examples for conversion.add and conversion.detail. */}
-{/* TODO: document the pdf target and the cancelRequested status. */}
+## From a terminal
+
+The [DeckFlow CLI](/cli/deckflow/installation) converts a stored Word or Keynote file to PDF.
+
+<Warning>
+  This command starts a conversion and may use credits. With `--output`, it also saves a new file in your library.
+</Warning>
+
+```bash
+deckflow app convert /report.docx --to pdf
+```
+
+`deckflow app convert` works on a file in your library. `deckops convert` works on a file on disk, uploads it, and produces Markdown. See [DeckOps convert](/cli/deckops/office/convert).
+
+{/* TODO: check the response examples against a live call. */}

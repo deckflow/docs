@@ -1,29 +1,121 @@
 ---
 title: "Permissions"
-description: "Control access with reader, editor, and manager roles on a space, a folder, or a single file."
+description: "How space roles and access grants decide what a member can open, change, and manage."
 ---
 
 import Stub from "/snippets/stub.mdx";
 
 <Stub />
 
-DeckFlow decides access from two things: your membership in the space, and the access grants that apply to the resource.
+DeckFlow decides access from two things: the member's role in the space, and the access grants on the space, a folder, or a file.
 
-## Roles
+## Roles on a resource
 
 | Role | Can do |
 | --- | --- |
-| Reader | Read metadata, revisions, and content. |
-| Editor | Everything a reader can, plus create resources, change file metadata, and add or restore revisions. |
-| Manager | Everything an editor can, plus delete, move, and grant access. |
+| `reader` | Read, download, and copy metadata, revisions, and content |
+| `editor` | Everything a reader can, plus change file metadata, add or restore revisions, and create in a folder |
+| `manager` | Everything an editor can, plus delete, move, and grant access |
+| `none` | Nothing. This role denies access on purpose. |
 
-Space owners and space managers administer every resource in the space.
+## Defaults by space role
 
-## Inheritance
+Without any grant, the role in the space decides:
 
-A grant on a space or a folder applies to everything beneath it unless you turn that off for the grant. A grant can carry an expiry time. When several grants apply, the highest role wins. A member who leaves the space loses their direct grants.
+| Space role | Default |
+| --- | --- |
+| Owner (`leader`) | Everything |
+| `manager` | Manages every file and folder |
+| `teammate` | Reads, downloads, and copies. Can create at the root and in folders they can edit. |
+| `restricted`, `guest` | Nothing until you grant access. They cannot create files or folders, whatever role you grant. |
 
-## Access grants
+Whoever creates a file is its `manager`. You cannot change or remove that grant.
+
+## How grants apply
+
+A grant gives a role to one member or to one space role, never both.
+
+- A grant on the space or a folder applies to everything beneath it. You cannot turn that off.
+- The nearest grant wins. A grant on a file comes before a grant on its folder.
+- At the same level, a grant to a member comes before a grant to their space role.
+- `none` blocks access even when a folder above allows it.
+- When you remove a grant, the next one that applies takes over, or the default does.
+- A grant can carry an expiry time.
+
+<Note>
+  In older spaces, `space.detail` returns `libraryAccessV2: false`. There, a `teammate` has no access without a grant, grants go to members only, `none` is not available, and the highest role that applies wins.
+</Note>
+
+## Check your own access
+
+Ask for your role on a resource before you show an action or start a job:
+
+<CodeGroup>
+```bash cURL
+curl -G "{{apiBaseUrl}}/spaces/$SPACE_ID/permissions" \
+  -H "Authorization: Bearer $DECKFLOW_API_KEY" \
+  --data-urlencode "resourceType=folder" \
+  --data-urlencode "resourceId=folder_123"
+```
+
+```ts TypeScript
+const access = await client.call("permission.detail", {
+  spaceId,
+  resourceType: "folder",
+  resourceId: "folder_123",
+});
+```
+</CodeGroup>
+
+```json permission.detail
+{
+  "resourceType": "folder",
+  "resourceId": "folder_123",
+  "role": "editor",
+  "actions": {
+    "read": true,
+    "create": true,
+    "write": true,
+    "manage": false
+  }
+}
+```
+
+`nextChangeAt` is present when a grant that applies to you in this space has an expiry time. Check again after that time.
+
+## Add a grant
+
+You need the `manager` role on the resource and a write key. Send either `userId` or `subjectRole`. You cannot grant access to yourself or to the owner.
+
+<CodeGroup>
+```bash cURL
+curl "{{apiBaseUrl}}/spaces/$SPACE_ID/access-grants" \
+  -H "Authorization: Bearer $DECKFLOW_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "resourceType": "folder",
+    "resourceId": "folder_123",
+    "userId": "user_456",
+    "role": "reader"
+  }'
+```
+
+```ts TypeScript
+const grant = await client.call("accessGrant.add", {
+  spaceId,
+  resourceType: "folder",
+  resourceId: "folder_123",
+  userId: "user_456",
+  role: "reader",
+});
+```
+</CodeGroup>
+
+The call returns `201` and the grant. If the member or role already has a grant on that resource, it returns `409`. Change the existing grant instead.
+
+To give a role to every guest of the space on one file, send `"resourceType": "file"` and `"subjectRole": "guest"` in place of `userId`.
+
+## All access methods
 
 | Task | Method | Route |
 | --- | --- | --- |
@@ -33,13 +125,29 @@ A grant on a space or a folder applies to everything beneath it unless you turn 
 | Remove a grant | `accessGrant.remove` | `DELETE /spaces/{spaceId}/access-grants/{id}` |
 | Check your own permissions | `permission.detail` | `GET /spaces/{spaceId}/permissions` |
 
+## Moving and copying
+
+- To move a file, you need `manager` on the file, and `editor` or `manager` on the target folder. A `teammate` can move a file they manage to the root.
+- To copy a file, you need `reader` on the file and permission to create in the target folder.
+
+### Changes that give more access
+
+Moving or restoring an item can give other members access through its new folder. In that case, `file.move`, `folder.move`, and `trash.restore` return `409` and change nothing. To go ahead:
+
+1. Call `lifecycle.review` with the same change. It returns a `planId` and how many members gain or lose access.
+2. Check the result, then call `lifecycle.apply` with the same change, the `planId`, and `"confirmed": true`.
+
+| Task | Method | Route |
+| --- | --- | --- |
+| Preview a change | `lifecycle.review` | `POST /spaces/{spaceId}/lifecycle/review` |
+| Apply the change you reviewed | `lifecycle.apply` | `POST /spaces/{spaceId}/lifecycle/apply` |
+
 ## What you see without access
 
-A resource you cannot read returns `404`, the same as one that does not exist. An action your role does not allow also returns `404`. Lists are filtered before they are counted and paged, so totals never reveal hidden items.
+A resource you cannot read returns `404`, the same as one that does not exist. An action your role does not allow also returns `404`, except that a `restricted` member or a `guest` gets `403` when they try to create something. Lists are filtered before they are counted and paged, so totals never reveal hidden items.
 
 ## API keys
 
 A key carries the live permissions of its user, limited by the key's scope. See [API keys and scopes](/common/api-keys-and-scopes).
 
-{/* TODO: request examples for accessGrant.add on a folder and on a file. */}
-{/* TODO: moving and forking rules (roles needed on the source and the target). */}
+{/* TODO: check the request and response examples against a live call. */}

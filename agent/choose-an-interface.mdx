@@ -1,19 +1,20 @@
 ---
 title: "Choose an interface"
-description: "Pick the interface an agent should use for a task: the HTTP API, an SDK, the CLI, a skill, or the docs."
+description: "Pick an interface by where the file is, what should come out, and whether the file may be uploaded."
 ---
 
-An agent can reach DeckFlow and DeckOps in several ways. Pick by the task.
+An agent can reach DeckFlow and DeckOps in several ways. Start from three questions: where is the file, what should come out, and may the file be uploaded?
 
-| The agent needs to | Use |
-| --- | --- |
-| Find passages in your team's documents, with page locations | The [HTTP API](/api) with a read-only key |
-| Do the same from a TypeScript project | The [DeckFlow SDK](/sdk/deckflow/installation) |
-| Find a file in your library from a terminal | The [DeckFlow CLI](/cli#deckflow-cli) |
-| Inspect, render, extract, or convert a file on disk | The [DeckOps CLI](/cli/deckops/installation), with the [DeckOps skill](/skills) |
-| Create or edit a presentation or Word document on disk | [DeckUse](https://github.com/deckflow/deckuse), an open-source project |
-| Convert or inspect a file from a chat client | A [hosted MCP server](/mcp-guide#hosted-document-tools) |
-| Look up how DeckFlow and DeckOps work | [AI-ready documentation](/agent/ai-ready-documentation) |
+| The input is | The agent should return | Use | File upload |
+| --- | --- | --- | --- |
+| Files in your DeckFlow library | Passages with page locations, in an app or script | The [HTTP API](/api) or the [DeckFlow SDK](/sdk/deckflow/installation), with a read-only key | None |
+| Files in your DeckFlow library | A file or a passage, in a terminal | The [DeckFlow CLI](/cli/deckflow/files-and-search) | None |
+| A file in your DeckFlow library | A PDF, page images, or an HTML version | [Stored documents](/deckflow/ops/stored-documents) | None. The file is already stored. |
+| A file on disk | Its page count, title, or other metadata | [DeckOps probe](/cli/deckops/office/probe) | None. It runs on your machine. |
+| A file on disk, or a URL | Markdown, JSON, images, or a video | [DeckOps](/cli/deckops/installation) convert, extract, or render | Yes |
+| A file shared in a chat client | A converted, split, or inspected file | A [hosted MCP server](/mcp-guide#hosted-document-tools) | Yes |
+| A presentation or Word document on disk | An edited document | [DeckUse](https://github.com/deckflow/deckuse), an open-source project | None, except with `deckuse find` |
+| A question about DeckFlow or DeckOps | An answer from these docs | [AI-ready documentation](/agent/ai-ready-documentation) | None |
 
 ## What each interface is good for
 
@@ -21,7 +22,7 @@ An agent can reach DeckFlow and DeckOps in several ways. Pick by the task.
 | --- | --- | --- |
 | HTTP API | Any language, any runtime | The agent builds requests from the [API reference](/api) |
 | SDK | TypeScript projects that want typed calls | Install the [DeckFlow SDK](/sdk/deckflow/installation) from npm or build the [DeckOps SDK](/sdk/deckops/installation) from source. |
-| CLI | Files on disk and shell-based agents | One CLI per product. See [CLI](/cli). |
+| CLI | Terminals and shell-based agents | One CLI per product. See [CLI](/cli). |
 | Skill | Teaching an agent when to use which command | See [Skills](/skills). |
 | MCP | Document tools and these docs, from a chat client | No MCP server reaches your DeckFlow library. See [MCP](/mcp-guide). |
 

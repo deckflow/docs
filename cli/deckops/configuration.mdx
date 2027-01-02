@@ -1,20 +1,49 @@
 ---
 title: "Configure the DeckOps CLI"
 sidebarTitle: "Configuration"
-description: "Log in, and control where the DeckOps CLI reads its credentials and settings from."
+description: "Run as a guest or log in, and control where the DeckOps CLI reads its credentials and settings from."
 ---
 
-`render`, `extract`, and `convert` need an identity. `probe` never does.
+`probe` never needs an identity. `render`, `extract`, and `convert` run as a guest until you log in.
+
+## Check your identity
+
+Before a cloud command, check which identity DeckOps will use:
+
+```bash
+deckops auth status
+deckops config list
+```
+
+`deckops config list` shows every credential and where it came from.
+
+## Without a credential
+
+A cloud call with no credential runs as a guest with a small daily quota. When the quota is used up, the run ends with `quota_error`. Wait, or log in.
+
+A credential that the server rejects is an `auth_error`. DeckOps does not fall back to a guest. Check the source and the API base URL with `deckops config list`, then log in. Do not delete the credential file to get around the error, because other DeckFlow tools use it too.
 
 ## Log in
 
 ```bash
 deckops auth login
-deckops auth status
-deckops config list
 ```
 
-`deckops config list` shows every credential and where it came from. `deckops auth logout` removes the stored login.
+`deckops auth logout` removes the stored login.
+
+## Use DeckOps next to the DeckFlow CLI
+
+The DeckOps CLI and the [DeckFlow CLI](/cli/deckflow/configuration) both keep their logins in `~/.deckflow/credentials`. DeckOps tries a login that it finds there, but the service can reject one that the DeckFlow CLI created. Check before you run a cloud command:
+
+```bash
+deckops auth status
+```
+
+If it reports `auth_error`, run `deckops auth login`. Then run `deckflow auth status` to check that the DeckFlow CLI is still logged in.
+
+<Warning>
+  DeckOps does not read the service address that the DeckFlow CLI saves. If you signed in to a private DeckFlow service, set `DECKOPS_API_BASE` to the address of that service before you run a DeckOps command, including `deckops auth status`. Otherwise, DeckOps sends the saved login to the default address.
+</Warning>
 
 ## Where credentials come from
 
@@ -29,10 +58,6 @@ Each credential resolves on its own, in this order: command-line flag, environme
 
 The credential file is `~/.deckflow/credentials`. Set `DECKFLOW_CONFIG_DIR` to move that directory.
 
-## Without a credential
-
-A cloud call with no credential runs as a guest with a small daily quota, and ends with `quota_error` when the quota is used up. A credential that the server rejects is an `auth_error`. DeckOps does not fall back to a guest.
-
 ## Settings
 
 ```bash
@@ -40,3 +65,5 @@ deckops config set timeout 600
 ```
 
 `timeout` is the number of seconds one run may take, uploads and downloads included. The default is 300. Set `DECKOPS_CONFIG_DIR` to move the settings file.
+
+{/* TODO: say which commands accept an API key without --space. */}

@@ -49,7 +49,7 @@ const result = await client.call("search.find", {
 </ParamField>
 
 <ParamField body="filters" type="object">
-  Narrow by `kinds`, `createdAfter`, `createdBefore`, `createdBy`, and `excludeTerms`.
+  Narrow the files to search. See [Filters](/deckflow/core/search/filters-and-results#filters).
 </ParamField>
 
 <ParamField body="limit" type="integer" default="100">
@@ -57,8 +57,47 @@ const result = await client.call("search.find", {
 </ParamField>
 
 <ParamField body="cursor" type="string">
-  The cursor from the previous page of results.
+  The `nextCursor` from the previous page of results.
 </ParamField>
+
+## Response
+
+This example is shortened:
+
+```json search.find
+{
+  "scope": { "type": "space", "spaceId": "ws_123" },
+  "hits": [
+    {
+      "hitId": "hit_1",
+      "fileId": "file_123",
+      "revisionId": "rev_7",
+      "title": "Market review.pptx",
+      "kind": "slides",
+      "location": {
+        "page": 18,
+        "segmentKind": "slide",
+        "headingPath": ["Regional results"]
+      },
+      "evidence": {
+        "text": "Japan grew 14.2% year over year.",
+        "snippet": "Japan grew «14.2%» year over year.",
+        "matchedText": "14.2%",
+        "marks": [{ "start": 11, "end": 16, "kind": "literal", "term": "14.2%" }]
+      },
+      "ref": "deckflow://ws_123/file_123/rev_7/slide/18"
+    }
+  ],
+  "coverage": {
+    "completeness": "complete",
+    "eligibleFiles": 42,
+    "searchedFiles": 42
+  },
+  "nextCursor": null
+}
+```
+
+`evidence.marks` gives the position of each match in `evidence.text`. `evidence.snippet` is the same passage with each match between `«` and `»`. For the other fields, see [Filters and results](/deckflow/core/search/filters-and-results#results).
 
 ## Errors
 
@@ -68,4 +107,4 @@ const result = await client.call("search.find", {
 | `403` | | Search is not turned on. |
 | `404` | | The space, folder, or file does not exist or is not visible to you. |
 
-{/* TODO: response example with hits, location, and evidence.marks. */}
+{/* TODO: check the response example against a live call. */}

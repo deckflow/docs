@@ -1,6 +1,6 @@
 ---
 title: "Output artifacts"
-description: "Read, list, and delete the artifacts that conversions produce from a revision."
+description: "Read, list, save, and delete the artifacts that conversions produce from a revision."
 ---
 
 import Stub from "/snippets/stub.mdx";
@@ -9,12 +9,95 @@ import Stub from "/snippets/stub.mdx";
 
 An artifact is the stored output of a [conversion](/deckflow/ops/stored-documents). It belongs to the revision it was made from, so every artifact route sits under `/spaces/{spaceId}/files/{fileId}/revisions/{revisionId}`.
 
-## Fetch the output of a conversion
+Reading an artifact needs the reader role, and a read-only key is enough.
 
-| Target | Call |
-| --- | --- |
-| `screenshots` | `GET .../conversions/{operationId}/screenshots` lists the images. |
-| `htmlPackage` | `GET .../conversions/{operationId}/outputs/{artifactId}/content` returns a link to the archive in `url`, with its size in `bytes` and its `sha256` digest. |
+## Get screenshots
+
+`conversion.screenshots` lists every page image of a finished conversion, with a link to each one:
+
+<CodeGroup>
+```bash cURL
+curl "{{apiBaseUrl}}/spaces/$SPACE_ID/files/$FILE_ID/revisions/$REVISION_ID/conversions/$OPERATION_ID/screenshots" \
+  -H "Authorization: Bearer $DECKFLOW_API_KEY"
+```
+
+```ts TypeScript
+const shots = await client.call("conversion.screenshots", {
+  spaceId,
+  fileId,
+  revisionId,
+  operationId,
+});
+```
+</CodeGroup>
+
+```json conversion.screenshots
+{
+  "operationId": "op_123",
+  "revisionId": "rev_7",
+  "pages": [
+    {
+      "artifactId": "artifact_123",
+      "itemId": "item_1",
+      "ordinal": 0,
+      "url": "https://...",
+      "bytes": 84211,
+      "sha256": "...",
+      "mediaType": "image/webp"
+    }
+  ]
+}
+```
+
+`ordinal` is the order of the image and starts at 0. Check `mediaType` before you save an image, because older conversions produced PNG files. The links expire, so request the list again when you need it.
+
+## Get a PDF or an HTML version
+
+Take the `artifactId` from the `outputs` of the operation, then call `conversion.content`:
+
+<CodeGroup>
+```bash cURL
+curl "{{apiBaseUrl}}/spaces/$SPACE_ID/files/$FILE_ID/revisions/$REVISION_ID/conversions/$OPERATION_ID/outputs/$ARTIFACT_ID/content" \
+  -H "Authorization: Bearer $DECKFLOW_API_KEY"
+```
+
+```ts TypeScript
+const output = await client.call("conversion.content", {
+  spaceId,
+  fileId,
+  revisionId,
+  operationId,
+  artifactId,
+});
+```
+</CodeGroup>
+
+```json conversion.content
+{
+  "operationId": "op_123",
+  "revisionId": "rev_7",
+  "artifactId": "artifact_456",
+  "url": "https://...",
+  "bytes": 512004,
+  "sha256": "...",
+  "mediaType": "application/pdf"
+}
+```
+
+## Save an artifact as a file
+
+An artifact is not a file in your library. To keep a PDF next to its source, [create a file](/deckflow/core/documents#create-a-file) with this source:
+
+```json
+{
+  "type": "artifact",
+  "sourceFileId": "file_123",
+  "sourceRevisionId": "rev_7",
+  "sourceArtifactId": "artifact_456"
+}
+```
+
+For one page of a set of screenshots, add its `itemId`.
 
 ## Work with artifacts
 
@@ -26,7 +109,10 @@ An artifact is the stored output of a [conversion](/deckflow/ops/stored-document
 | Get the content of an artifact | `artifact.content` |
 | Delete an artifact | `artifact.remove` |
 
-A successful conversion is reused: asking for the same target with the same options returns the existing artifact. Routes are in the [conversions reference](/api/conversions).
+`artifact.list` and `artifact.items` page with `offset` and `limit`, 50 by default and 100 at most.
 
-{/* TODO: response examples for conversion.screenshots, artifact.list, and artifact.items. */}
+A successful conversion is reused: asking for the same target again returns the existing artifact. Routes are in the [conversions reference](/api/conversions).
+
+{/* TODO: check the response examples against a live call. */}
+{/* TODO: response examples for artifact.list and artifact.items. */}
 {/* TODO: explain what happens to artifacts when their revision or file is deleted. */}

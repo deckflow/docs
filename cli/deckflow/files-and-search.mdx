@@ -1,0 +1,121 @@
+---
+title: "Files and search"
+description: "Find files, search their content, read a page, and parse the JSON output of the DeckFlow CLI."
+---
+
+The commands on this page only read. They show the files you can already open. Search text goes to the DeckFlow service, and no command here uploads a file. `grep` and `cat` can count as download traffic, which may be charged.
+
+[Choose a workspace](/cli/deckflow/configuration#choose-a-workspace) first, or add `--ws SPACE_ID` to each command.
+
+## Find a file
+
+Use `find` when you know something about the file, such as its name or type:
+
+```bash
+deckflow find --name '*.pptx' --limit 5
+deckflow find --modified-after 2026-12-01 --sort updatedAt
+```
+
+Use `ls` to list a folder:
+
+```bash
+deckflow ls /
+```
+
+## Search inside files
+
+| You have | Command |
+| --- | --- |
+| The exact text | `deckflow grep '14.2%' --literal` |
+| A pattern | `deckflow grep '[0-9]+%'` |
+| Keywords | `deckflow search 'market growth'` |
+| A question | `deckflow search 'which market grew fastest' --mode semantic` |
+
+`grep` reads the query as an RE2 regular expression unless you pass `--literal`. It matches upper and lower case as you type them. Add `--ignore-case` to ignore case.
+
+`search` matches keywords by default. `--mode semantic` searches by meaning, and `--mode hybrid` uses both. Searching by meaning needs the [semantic index layer](/deckflow/core/indexing#index-layers) of the space to be on. Do not compare scores between modes.
+
+Put a folder or a file after the query to search only there:
+
+```bash
+deckflow grep '14.2%' /Reports --literal --limit 5
+```
+
+## Read what you found
+
+Each result has a `ref`, an address that starts with `deckflow://` and points to one revision and, where possible, one page. Pass it to `cat` to read the text there:
+
+```bash
+deckflow cat 'deckflow://SPACE_ID/FILE_ID/REVISION_ID/slide/18' --json
+```
+
+You can also name a file and a page:
+
+```bash
+deckflow cat '/Market review.pptx' --page 18 --json
+```
+
+A `ref` does not give access. The person who opens it needs permission to read the file.
+
+## JSON output
+
+Add `--json` to get one JSON object. Add `--no-input` in scripts, so the command never waits for an answer.
+
+```bash
+deckflow grep '14.2%' --literal --limit 5 --compact --json --no-input
+```
+
+This example is shortened:
+
+```json
+{
+  "ok": true,
+  "data": {
+    "items": [
+      {
+        "ref": "deckflow://ws_123/file_123/rev_7/slide/18",
+        "path": "/Market review.pptx",
+        "location": { "page": 18 },
+        "snippet": "Japan grew «14.2%» year over year."
+      }
+    ],
+    "next_cursor": null,
+    "partial": false
+  },
+  "meta": { "request_id": "..." }
+}
+```
+
+- `snippet` puts each match between `«` and `»`.
+- When `next_cursor` is not `null`, pass it to `--cursor` with the same query to get more results.
+- When `partial` is `true`, part of the content was not searched. Read `coverage` before you say that something does not exist.
+
+A failure has `ok: false` and an error:
+
+```json
+{
+  "ok": false,
+  "error": {
+    "code": "UNAUTHENTICATED",
+    "message": "...",
+    "retryable": false
+  },
+  "meta": { "request_id": "..." }
+}
+```
+
+## Exit codes
+
+| Exit | Meaning |
+| --- | --- |
+| 0 | Success |
+| 1 | An internal error, or a failed health check |
+| 2 | An invalid or unsupported request |
+| 3 | You are not logged in, or you do not have permission |
+| 4 | The object does not exist, or the request conflicts with its state |
+| 5 | The service, a job, the network, or billing failed |
+| 10 | Partial success |
+
+## Other commands
+
+`deckflow ask` writes an answer and uses [credits](/common/credits). Other commands upload, change, share, or process files. Run `deckflow --help` for the full list, and read `deckflow schema` for a command before you run it. To convert a stored file, see [Stored documents](/deckflow/ops/stored-documents).

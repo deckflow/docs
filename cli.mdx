@@ -4,37 +4,51 @@ sidebarTitle: "Overview"
 description: "Command-line tools for DeckFlow and DeckOps, and what each one covers."
 ---
 
-Each product has its own command-line tool.
+Each product has its own command-line tool. Use the DeckFlow CLI for files in your library, and the DeckOps CLI for files on disk.
 
 | Tool | What it does | Install |
 | --- | --- | --- |
-| [DeckFlow CLI](#deckflow-cli) | Work with the files in your DeckFlow library | `npm install -g deckflow` |
-| [DeckOps CLI](/cli/deckops/installation) | Probe, render, extract, and convert documents | `npm install -g deckops` |
+| [DeckFlow CLI](#deckflow-cli) | Find, read, and manage the files in your DeckFlow library | `npm install -g deckflow` |
+| [DeckOps CLI](#deckops-cli) | Probe, render, extract, and convert documents | `npm install -g deckops --include=optional` |
 
 ## DeckFlow CLI
 
-The DeckFlow CLI needs Node.js 18.17 or later. Install it, then check the local setup without signing in:
+The DeckFlow CLI needs Node.js 18.17 or later. Install it, sign in through the browser, and list your spaces:
 
 ```bash
 npm install -g deckflow
-deckflow --version
-deckflow --no-input --json config get lang
+deckflow auth login
+deckflow ws ls
 ```
 
-The last command prints `"ok": true` and sends no request.
-
-To find a file, set `DECKFLOW_API_URL` and `DECKFLOW_TOKEN` in a protected environment. List your spaces, put the ID of one in `DECKFLOW_WORKSPACE`, and search it by name:
+Then look for a file by name, or for exact text inside your files. Replace `SPACE_ID` with an ID from the list:
 
 ```bash
-deckflow --no-input --json ws ls
-deckflow --ws "$DECKFLOW_WORKSPACE" --no-input --json find --name '*.pptx' --limit 5
+deckflow --ws SPACE_ID find --name '*.pptx' --limit 5
+deckflow --ws SPACE_ID grep '14.2%' --literal --limit 5
 ```
 
-In a script, check the exit status and `ok` before you use the output. For signing in and the other commands, see the [DeckFlow repository](https://github.com/deckflow/deckflow). From an app, use the [HTTP API](/api) or the [DeckFlow SDK](/sdk/deckflow/installation).
-
-{/* TODO: add reference pages for the DeckFlow CLI commands. */}
+<Columns cols={3}>
+  <Card title="Installation" icon="download" href="/cli/deckflow/installation">
+    Install the CLI and check your setup.
+  </Card>
+  <Card title="Configuration" icon="settings" href="/cli/deckflow/configuration">
+    Log in and choose a workspace.
+  </Card>
+  <Card title="Files and search" icon="search" href="/cli/deckflow/files-and-search">
+    Find and read files, and parse the output.
+  </Card>
+</Columns>
 
 ## DeckOps CLI
+
+The DeckOps CLI needs Node.js 22.18 or later. Try it on a local PDF. This command needs no account. The first run downloads the package from npm and may ask you to confirm. Your file stays on your machine.
+
+```bash
+npx deckops probe report.pdf --targets page_count --json
+```
+
+`render`, `extract`, and `convert` upload the file to the DeckOps cloud.
 
 <Columns cols={2}>
   <Card title="Installation" icon="download" href="/cli/deckops/installation">

@@ -20,7 +20,7 @@ On any page, the **Copy page** menu copies the page as Markdown or opens it in a
 
 <Tabs>
   <Tab title="Search your DeckFlow documents">
-    Your documents are in DeckFlow, and the agent should find answers in them. This example uses semantic search, which starts at the Pro plan.
+    Your documents are in DeckFlow, and the agent should find a passage in them. This example uses exact search, which works on every plan.
 
     <Steps>
       <Step title="Create a read-only API key">
@@ -31,39 +31,33 @@ On any page, the **Copy page** menu copies the page as Markdown or opens it in a
       <Step title="Start your agent in that environment">
         The agent reads the key from the environment. Do not paste the secret into the chat.
       </Step>
-      <Step title="Ask a question">
+      <Step title="Ask for a passage">
         <Prompt description="Search DeckFlow documents from a coding agent" actions={["copy", "cursor"]}>
-        Read {{docsUrl}}/llms.txt, then the DeckFlow quickstart and the semantic search page it lists (add .md to a page URL for Markdown). Using DECKFLOW_API_URL and DECKFLOW_API_KEY from the environment, list my spaces, ask which one to search, and search only that space for "Which market grew fastest last year?". For each hit, report the file name and its location.
+        Read {{docsUrl}}/llms.txt, then the DeckFlow quickstart and the exact search page it lists (add .md to a page URL for Markdown). Using DECKFLOW_API_URL and DECKFLOW_API_KEY from the environment, list my spaces, ask which one to search and what text to look for, and search only that space. For each hit, report the file name and its location. Do not create, change, or upload anything.
         </Prompt>
       </Step>
     </Steps>
 
-    Open one of the reported files in DeckFlow and check that the location matches.
+    Open one of the reported files in DeckFlow and check that the location matches. To search by meaning instead, point the agent at the [semantic search](/deckflow/core/search/search) page. It needs the semantic index layer of the space to be on.
   </Tab>
 
   <Tab title="Process a file with DeckOps">
-    Your document is on disk, and the agent should inspect or convert it.
+    Your document is on disk, and the agent should inspect it without uploading it. You need Node.js 22.18 or later, and no account.
 
     <Steps>
-      <Step title="Install DeckOps and its skill">
-        ```bash
-        npm install -g deckops --include=optional
-        deckops install --skills
-        ```
-
-        The skill teaches the agent which DeckOps command fits a task. See [Skills](/skills).
-      </Step>
       <Step title="Add a document">
         Put a PDF named `report.pdf` in the project.
       </Step>
-      <Step title="Ask for a summary of the file">
+      <Step title="Ask for the facts about the file">
         <Prompt description="Inspect a document with DeckOps" actions={["copy", "cursor"]}>
-        Use DeckOps to probe report.pdf and report its page count and title. Do not upload the file.
+        Run "npx deckops probe report.pdf --targets page_count,title --json" and report the page count and title. Use only the probe command. Do not upload the file or run any other DeckOps command.
         </Prompt>
       </Step>
     </Steps>
 
     Compare the reported page count with the document.
+
+    For regular use, [install DeckOps](/cli/deckops/installation) and [its skill](/skills/installation), which teaches the agent which command fits a task and which ones upload the file.
   </Tab>
 </Tabs>
 

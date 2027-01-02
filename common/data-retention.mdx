@@ -1,24 +1,62 @@
 ---
 title: "Data retention"
-description: "Give a file an expiry time, and understand what happens when files and folders are deleted."
+description: "How long files are kept, and what happens when you delete a file, a folder, or a revision."
 ---
 
 import Stub from "/snippets/stub.mdx";
 
 <Stub />
 
-## Expiry
+Files have no expiry of their own. A file stays in the space until you delete it, or until the space is deleted.
 
-Set `ttlSeconds` when you create a file to have DeckFlow delete it automatically.
+## The trash
 
-- The minimum is `10800` seconds (3 hours). Files without an expiry are kept until you delete them.
-- The clock starts when the first revision is committed.
-- You set the expiry at creation only. Adding a revision does not extend it.
+When you delete a file or a folder, it moves to the trash. A folder takes everything in it along. Items in the trash keep their IDs, revisions, and attachments, but nobody can open, find, or share them. A download link that was already issued can work until it expires.
 
-## Deletion
+Delete calls take `expectedRowVersion` and return `202` with the trash entry:
 
-There is no recycle bin. Deleting a file removes all of its revisions, and deleting a folder requires an explicit recursive flag when it is not empty.
+```bash
+curl -X DELETE "{{apiBaseUrl}}/spaces/$SPACE_ID/files/$FILE_ID" \
+  -H "Authorization: Bearer $DECKFLOW_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"expectedRowVersion": 3}'
+```
 
-Delete calls take `expectedRowVersion` and return `202` with a deletion job. API access to the resource stops at once, and the stored bytes are cleaned up in the background. Poll `GET /spaces/{spaceId}/deletion-jobs/{id}` to follow the job.
+```json file.remove
+{
+  "id": "trash_123",
+  "spaceId": "ws_123",
+  "targetType": "file",
+  "targetId": "file_123",
+  "name": "Market review.pptx",
+  "originalParentId": null,
+  "originalPath": "/Market review.pptx",
+  "trashedAt": "2026-12-21T08:00:00.000Z",
+  "rowVersion": 4
+}
+```
 
-{/* TODO: request example for file.add with ttlSeconds, and a deletion job response. */}
+| Task | Method | Route |
+| --- | --- | --- |
+| List the trash | `trash.list` | `GET /spaces/{spaceId}/trash` |
+| Restore an item to its original place | `trash.restore` | `POST /spaces/{spaceId}/trash/{entryId}/restore` |
+| Delete an item permanently | `trash.purge` | `DELETE /spaces/{spaceId}/trash/{entryId}` |
+
+Restoring and permanent deletion take the `rowVersion` of the trash entry as `expectedRowVersion`. Both need the `manager` role on the item and everything in it. To restore, you also need permission to put items in the original folder.
+
+Restoring returns `409` when the original folder is gone, a file or folder there has the same name, or someone would gain access. For the last case, see [Changes that give more access](/common/permissions#changes-that-give-more-access).
+
+## Permanent deletion
+
+An item is deleted permanently after 30 days in the trash, or when you call `trash.purge`. This cannot be undone.
+
+<Warning>
+  Permanently deleting a folder also deletes the items that were moved from it to the trash earlier.
+</Warning>
+
+Deleting a [revision](/deckflow/core/revisions) skips the trash.
+
+`trash.purge` and `revision.remove` return `202` with a deletion job, and the stored bytes are cleaned up in the background. Poll `GET /spaces/{spaceId}/deletion-jobs/{id}` to follow the job.
+
+{/* TODO: check the request and response examples against a live call. */}
+{/* TODO: a deletion job response, with the list of its states. */}

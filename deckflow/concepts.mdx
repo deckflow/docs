@@ -22,11 +22,11 @@ flowchart LR
 | Region | Where a space stores its data. You choose it when you create the space, and it cannot change afterward. |
 | Space | The tenant boundary. Members, files, permissions, and search settings all belong to one space. |
 | Folder | A node in the directory tree of a space. The root has no folder ID. |
-| File | A stable identity with a name, a folder, an optional expiry, and a current revision. The file ID stays the same as content changes. |
+| File | A stable identity with a name, a folder, and a current revision. The file ID stays the same as content changes. |
 | Revision | One immutable version of a file's content. Restoring an old revision creates a new one. |
 | Upload session | A staging area for bytes. A session is verified before its content can become a revision. |
-| Artifact | Output derived from a revision, such as an HTML package or page screenshots. |
-| Access grant | A reader, editor, or manager role on a space, folder, or file. |
+| Artifact | Output derived from a revision, such as a PDF, an HTML version, or page screenshots. |
+| Access grant | A role on a space, folder, or file, given to one member or to one space role. |
 
 ## Identifiers
 

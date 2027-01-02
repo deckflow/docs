@@ -1,75 +1,79 @@
 ---
 title: "DeckOps quickstart"
 sidebarTitle: "Quickstart"
-description: "Install DeckOps, inspect a document on your machine, and convert it to Markdown in the cloud."
+description: "Inspect a document on your machine without an account, then convert one to Markdown in the cloud."
 ---
 
 DeckOps is a set of document processing tools: probe, render, extract, and convert. It works on files directly, so you do not need a DeckFlow library to use it.
 
-| Capability | What it does | Runs |
+To process a file that is already in your library, see [Stored documents](/deckflow/ops/stored-documents).
+
+## Check a file on your machine
+
+Probe reads the file where it is. It needs no account and sends no request. You need Node.js 22.18 or later. The first run downloads the package from npm and may ask you to confirm. Your file stays on your machine.
+
+```bash
+npx deckops probe report.pdf --targets page_count --json
+```
+
+Check that `results["pdf.page_count"].status` is `resolved`, then read `results["pdf.page_count"].value`. A missing value does not mean zero pages.
+
+## Convert a file in the cloud
+
+<Warning>
+  Render, extract, and convert upload the source file to the DeckOps cloud, and may use credits when you are logged in. So does `deckops report.pdf`, which is short for convert. Check that you may upload the file first.
+</Warning>
+
+<Steps>
+  <Step title="Check which identity DeckOps will use">
+    ```bash
+    npx deckops auth status
+    ```
+
+    With no credential, DeckOps runs as a guest with a small daily quota. You do not have to log in to try it.
+
+    If the command reports `auth_error`, DeckOps found a saved login that the service rejected, for example one from the DeckFlow CLI. Run `npx deckops auth login`. See [Use DeckOps next to the DeckFlow CLI](/cli/deckops/configuration#use-deckops-next-to-the-deckflow-cli).
+  </Step>
+  <Step title="Convert the document">
+    ```bash
+    npx deckops convert report.pdf -o report.md
+    ```
+
+    DeckOps uploads the file, waits for the task, and writes `report.md` with its images in `report.assets/`.
+  </Step>
+  <Step title="Log in when you need more">
+    If a run ends with `quota_error`, the guest quota for the day is used up. Wait, or log in:
+
+    ```bash
+    npx deckops auth login
+    ```
+  </Step>
+</Steps>
+
+If you use DeckOps often, [install it](/cli/deckops/installation) and drop `npx` from the commands.
+
+## The four operations
+
+| Operation | What it does | Runs |
 | --- | --- | --- |
 | [Probe](/deckops/office/probe) | Reports a document's metadata as JSON | On your machine |
 | [Render](/deckops/office/render) | Turns pages or slides into images or a video | In the cloud |
 | [Extract](/deckops/office/extract) | Returns the structured document and its images | In the cloud |
 | [Convert](/deckops/office/convert) | Converts a document to Markdown | In the cloud |
 
-<Note>
-  Render, extract, and convert upload the source file to the DeckOps cloud and may use credits. So does `deckops report.pdf`, which is short for convert. Probe never uploads anything.
-</Note>
-
-## Your first run
-
-<Steps>
-  <Step title="Install the CLI">
-    DeckOps needs Node.js 22.18 or later. Keep optional dependencies enabled, because probe uses one.
-
-    ```bash
-    npm install -g deckops --include=optional
-    deckops --version
-    deckops formats --json
-    ```
-
-    The `runs` field of each entry says whether an operation is `local` or `cloud`.
-  </Step>
-  <Step title="Probe a document">
-    Probe reads the file on your machine. It needs no account and sends no request.
-
-    ```bash
-    deckops probe report.pdf --targets page_count --level metadata --json
-    ```
-
-    Check that `results["pdf.page_count"].status` is `resolved`, then read `results["pdf.page_count"].value`. A missing value does not mean zero pages. If version 5.0.0 reports `unsupported`, upgrade to 5.0.1 or later.
-  </Step>
-  <Step title="Log in">
-    Cloud capabilities need an identity. Log in once:
-
-    ```bash
-    deckops auth login
-    deckops auth status
-    ```
-  </Step>
-  <Step title="Convert the document">
-    ```bash
-    deckops convert report.pdf -o report.md
-    ```
-
-    DeckOps uploads the file, waits for the task, and writes `report.md` with its images in `report.assets/`.
-  </Step>
-</Steps>
-
 ## Next steps
 
 <Columns cols={2}>
   <Card title="Supported formats" icon="table" href="/deckops/supported-formats">
-    Which inputs each capability accepts.
+    Which inputs each operation accepts.
+  </Card>
+  <Card title="File input and output" icon="file-input" href="/deckops/file-input-and-output">
+    Files, URLs, standard input, and where results go.
   </Card>
   <Card title="DeckOps CLI" icon="square-terminal" href="/cli/deckops/installation">
     Commands, options, and structured output.
   </Card>
-  <Card title="DeckOps SDK" icon="box" href="/sdk/deckops/installation">
-    Build the SDK from GitHub source for Node.js or the browser.
-  </Card>
   <Card title="Skills" icon="book-open" href="/skills">
-    Teach a coding agent to combine the capabilities.
+    Teach a coding agent to combine the operations.
   </Card>
 </Columns>

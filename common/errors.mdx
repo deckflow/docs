@@ -24,8 +24,21 @@ Server errors carry a `requestId` in place of `data`. The same ID is in the `X-R
 | `402` | The space does not have enough [credits](/common/credits) for this call. | Add credits, then retry. |
 | `403` | The key may not call this method, a read-only key attempted a write, or the feature is off. | Use a key with the right scope. |
 | `404` | The resource does not exist, you cannot see it, or your role does not allow the action. | Check the ID and your role. DeckFlow does not tell these apart. |
-| `409` | A name, version, or idempotency conflict. | Read the latest state, then retry. |
+| `409` | A name, version, or idempotency conflict, or a change that needs a confirmation. | Read `message`, then the latest state. Some changes need a [review](/common/permissions#changes-that-give-more-access) before you retry. |
 | `422` | A field is missing, unknown, or out of range. | Fix the request body. |
 | `5xx` | Something failed on our side. | Retry with backoff. Quote the `requestId` if it persists. |
 
-{/* TODO: publish the list of error codes (for example INDEX_NOT_READY, REGEX_UNSUPPORTED, EMBEDDING_UNAVAILABLE) with one line each. */}
+## Search error codes
+
+[Search](/deckflow/core/search) calls use these codes:
+
+| Status | Code | Meaning | What to do |
+| --- | --- | --- | --- |
+| `400` | `REGEX_UNSUPPORTED` | The pattern uses syntax that RE2 does not support. | Rewrite the pattern. |
+| `400` | `VALIDATION_FAILED` | A value is not valid, or the cursor does not match the request. | Fix the value, or start again without the cursor. |
+| `403` | `notAllowed` | Search is off, or the key may not call this method. | Read `enabled` from [`search.capabilities`](/deckflow/core/indexing#check-coverage). |
+| `404` | `notFound` | The space, folder, or file does not exist or is not visible to you. | Check the ID and your role. |
+| `409` | `INDEX_NOT_READY` | You asked for `require_ready`, and the index is still building. | Wait, or use `allow_partial`. |
+| `503` | `EMBEDDING_UNAVAILABLE` | The query could not be prepared for semantic search. The request is fine. | Retry it, or use exact search. |
+
+{/* TODO: list the error codes of the other methods. */}

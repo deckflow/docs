@@ -11,12 +11,62 @@ A workspace is called a space in the API, the SDK, and the rest of these docs. E
 
 ## List your spaces
 
-```bash
+<CodeGroup>
+```bash cURL
 curl "{{apiBaseUrl}}/my/spaces" \
   -H "Authorization: Bearer $DECKFLOW_API_KEY"
 ```
 
-The response lists the spaces you are an active member of, with your role in each.
+```ts TypeScript
+const spaces = await client.call("my.spaces", {});
+```
+</CodeGroup>
+
+The response is an array of the spaces you are an active member of. This example is shortened:
+
+```json my.spaces
+[
+  {
+    "id": "ws_123",
+    "name": "Research",
+    "planId": "Team",
+    "role": "teammate",
+    "memberStatus": "activated",
+    "status": "enabled",
+    "regionId": "region_1"
+  }
+]
+```
+
+`role` is your role in the space: `leader` for the owner, `manager`, `teammate`, `restricted`, or `guest`. It is not your role on a file. To check that, see [Permissions](/common/permissions#check-your-own-access).
+
+From a terminal, run `deckflow ws ls`. See [Files and search](/cli/deckflow/files-and-search).
+
+## Read one space
+
+<CodeGroup>
+```bash cURL
+curl "{{apiBaseUrl}}/spaces/$SPACE_ID" \
+  -H "Authorization: Bearer $DECKFLOW_API_KEY"
+```
+
+```ts TypeScript
+const space = await client.call("space.detail", { id: spaceId });
+```
+</CodeGroup>
+
+The response adds limits, such as the largest upload in `maxUploadBytes`:
+
+```json space.detail
+{
+  "id": "ws_123",
+  "name": "Research",
+  "role": "teammate",
+  "regionId": "region_1",
+  "maxUploadBytes": 1073741824,
+  "rowVersion": 4
+}
+```
 
 ## Regions
 
@@ -24,7 +74,7 @@ A region decides where a space stores its data. Call `GET /regions` to list the 
 
 ## Members and roles
 
-Space owners and managers administer the whole space. Other members get access through [access grants](/common/permissions) on the space, a folder, or a file.
+What a member can open depends on their role in the space and on the [access grants](/common/permissions) that apply to them.
 
-{/* TODO: response example for GET /my/spaces and GET /spaces/{id}. */}
+{/* TODO: check the response examples against a live call. */}
 {/* TODO: explain how to create a space and invite members. */}

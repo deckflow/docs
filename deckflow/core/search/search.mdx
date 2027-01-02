@@ -7,7 +7,7 @@ import Stub from "/snippets/stub.mdx";
 
 <Stub />
 
-Semantic search matches what a passage means. Ask "which market grew fastest" and it finds the page that says "Japan remains the fastest-growing market in the region". It needs the semantic index layer, which starts at the Pro plan. A read-only key can call it.
+Semantic search matches what a passage means. Ask "which market grew fastest" and it finds the page that says "Japan remains the fastest-growing market in the region". It needs the [semantic index layer](/deckflow/core/indexing#index-layers) of the space to be on. To check, call [`search.capabilities`](/deckflow/core/indexing#check-coverage). A read-only key can call it.
 
 <CodeGroup>
 ```bash cURL
@@ -32,12 +32,16 @@ const result = await client.call("search.query", {
   The question or description. Up to 512 characters.
 </ParamField>
 
+<ParamField body="mode" type="string" default="semantic">
+  `semantic` matches by meaning, `lexical` matches keywords, and `hybrid` uses both. Scores from different modes cannot be compared.
+</ParamField>
+
 <ParamField body="scope" type="object">
   Limit the search to the space, a folder, or a file.
 </ParamField>
 
 <ParamField body="filters" type="object">
-  Narrow by `kinds`, `createdAfter`, `createdBefore`, `createdBy`, and up to 8 `excludeTerms`.
+  Narrow the files to search. See [Filters](/deckflow/core/search/filters-and-results#filters).
 </ParamField>
 
 <ParamField body="indexPolicy" type="string" default="allow_partial">
@@ -57,12 +61,64 @@ const result = await client.call("search.query", {
 </ParamField>
 
 <ParamField body="cursor" type="string">
-  The cursor from the previous page of results.
+  The `nextCursor` from the previous page of results.
 </ParamField>
 
 ## What comes back
 
-The response carries `hits`, plus `coverage` that tells you how much of the scope was indexed when the search ran. When nothing matches well, `remediation` suggests a changed request to try.
+This example is shortened:
+
+```json search.query
+{
+  "scope": { "type": "space", "spaceId": "ws_123" },
+  "hits": [
+    {
+      "hitId": "hit_1",
+      "fileId": "file_123",
+      "revisionId": "rev_7",
+      "title": "Market review.pptx",
+      "kind": "slides",
+      "location": {
+        "page": 18,
+        "segmentKind": "slide",
+        "headingPath": ["Regional results"]
+      },
+      "evidence": {
+        "text": "Japan grew 14.2% year over year.",
+        "snippet": "Japan «grew» 14.2% year over year.",
+        "matchedText": null,
+        "marks": [{ "start": 6, "end": 10, "kind": "term", "term": "grew" }]
+      },
+      "ranking": {
+        "rank": 1,
+        "score": 2.4,
+        "weak": false,
+        "reasons": [{ "code": "semantic" }, { "code": "terms" }]
+      },
+      "ref": "deckflow://ws_123/file_123/rev_7/slide/18"
+    }
+  ],
+  "coverage": {
+    "completeness": "complete",
+    "eligibleFiles": 42,
+    "searchedFiles": 42
+  },
+  "nextCursor": null
+}
+```
+
+`coverage` tells you how much of the scope was searched. For the fields of a hit, see [Filters and results](/deckflow/core/search/filters-and-results#results).
+
+### Ranking
+
+- `ranking.rank` is the position of the hit, starting at 1. Use it to order the hits.
+- `ranking.weak` is `true` when the match is uncertain. Check the passage before you rely on it.
+- `ranking.reasons` explains why the hit is in the list. `semantic` means it matched by meaning, and `terms` means it contains words from the query.
+- `ranking.score` is the score behind the ranking. Hits in the same file can be out of score order. Do not compare scores between modes.
+
+### When little matches
+
+`remediation.suggestions` can list changed requests to try. Each one has a `method` and a `requestPatch`, a JSON merge patch for the request you sent.
 
 ## Errors
 
@@ -73,5 +129,5 @@ The response carries `hits`, plus `coverage` that tells you how much of the scop
 | `409` | `INDEX_NOT_READY` | You asked for `require_ready` and the index is still building. |
 | `503` | `EMBEDDING_UNAVAILABLE` | The query could not be encoded. The request is fine. Retry it. |
 
-{/* TODO: response example with hits, location.headingPath, evidence.marks, ranking, and coverage. */}
-{/* TODO: explain ranking (ranking.weak, ranking.reasons) and the rescore options. */}
+{/* TODO: check the response example against a live call. */}
+{/* TODO: list every ranking.reasons code, and explain the rescore options. */}

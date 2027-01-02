@@ -23,16 +23,16 @@ DeckFlow indexes a file after each new revision. Indexing runs in the background
 
 ## Index layers
 
-What search can see depends on which index layers are turned on for a space, and each layer starts at a plan.
+What search can see depends on which index layers are turned on for a space.
 
-| Layer | What it adds | Starts at |
-| --- | --- | --- |
-| Text | Body text, headings, and speaker notes, matched exactly | Free |
-| Image text | Text recognized in screenshots, scans, and charts | Basic |
-| Semantic | Matching by meaning, across wording and language | Pro |
-| Image semantic | Finding charts, maps, and photos by what they show | Max |
+| Layer | What it adds |
+| --- | --- |
+| Text | Body text, headings, and speaker notes, matched exactly |
+| Image text | Text recognized in screenshots, scans, and charts |
+| Semantic | Matching by meaning, across wording and language |
+| Image semantic | Finding charts, maps, and photos by what they show |
 
-Each layer is a switch. Read the switches of a space with `GET /spaces/{spaceId}/search/settings` and change them with `PUT /spaces/{spaceId}/search/settings`. A layer only takes effect when the space's plan includes it.
+Each layer is a switch. Read the switches of a space with `GET /spaces/{spaceId}/search/settings` and change them with `PUT /spaces/{spaceId}/search/settings`. `search.capabilities` shows which layers the space can use.
 
 ## Rebuild a file
 

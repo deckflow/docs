@@ -1,23 +1,42 @@
 ---
 title: "Install the DeckOps CLI"
 sidebarTitle: "Installation"
-description: "Install the DeckOps command-line tool with npm, or run it once with npx."
+description: "Run the DeckOps command-line tool once with npx, or install it with npm."
 ---
 
 The DeckOps CLI needs Node.js 22.18 or later.
 
+## Try it once
+
+Run one command without installing. This one reads the file on your machine. It needs no account. The first run downloads the package from npm and may ask you to confirm. Your file stays on your machine.
+
+```bash
+npx deckops probe report.pdf --targets page_count --json
+```
+
+## Install it
+
+If you use DeckOps often, install it with npm:
+
 ```bash
 npm install -g deckops --include=optional
 deckops --version
+deckops formats --json
 ```
 
-To run it once without installing:
+`deckops formats --json` lists the supported combinations. The `runs` field of each entry says whether it is `local` or `cloud`.
+
+<Warning>
+  `render`, `extract`, and `convert` upload the source file to the DeckOps cloud. So does `deckops` with only a source, such as `deckops report.pdf`, which converts the file and prints Markdown.
+</Warning>
+
+## In CI
+
+Pin the version and answer the npx prompt in advance:
 
 ```bash
-npx -y deckops@latest report.pdf
+npx --yes deckops@5.0.2 probe report.pdf --targets page_count --json
 ```
-
-With only a source file, `deckops` converts it and prints Markdown to standard output. This uploads the file to the DeckOps cloud.
 
 ## Probe is optional
 
@@ -25,4 +44,4 @@ With only a source file, `deckops` converts it and prints Markdown to standard o
 
 ## Next
 
-[Log in](/cli/deckops/configuration) before you use `render`, `extract`, or `convert`. The source is on [GitHub](https://github.com/deckflow/deckops).
+You can run the cloud commands as a guest, or [log in](/cli/deckops/configuration) for more than the daily guest quota. The source is on [GitHub](https://github.com/deckflow/deckops).

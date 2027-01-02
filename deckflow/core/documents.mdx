@@ -23,13 +23,117 @@ A document is called a file in the API, the SDK, and the rest of these docs. A f
 | Create a file from an upload | `file.add` |
 | Rename a file | `file.modify` |
 | Move a file to another folder | `file.move` |
-| Delete a file | `file.remove` |
+| Move a file to the trash | `file.remove` |
 
 To create a file you first [upload its bytes](/deckflow/core/upload-and-download), then call `file.add` with the upload as the source. Routes are in the [files reference](/api/files).
+
+## List files
+
+`file.list` returns the files in one folder. Without `folderId`, it lists the root of the space. Set `scope` to `space` to look in every folder. `name` matches part of the file name.
+
+<CodeGroup>
+```bash cURL
+curl -G "{{apiBaseUrl}}/spaces/$SPACE_ID/files" \
+  -H "Authorization: Bearer $DECKFLOW_API_KEY" \
+  --data-urlencode "scope=space" \
+  --data-urlencode "name=Market review" \
+  --data-urlencode "sortBy=updatedAt" \
+  --data-urlencode "_maxResults=20"
+```
+
+```ts TypeScript
+const files = await client.call("file.list", {
+  spaceId,
+  scope: "space",
+  name: "Market review",
+  sortBy: "updatedAt",
+  _maxResults: 20,
+});
+```
+</CodeGroup>
+
+This example is shortened:
+
+```json file.list
+{
+  "count": 1,
+  "rows": [
+    {
+      "id": "file_123",
+      "spaceId": "ws_123",
+      "folderId": null,
+      "name": "Market review.pptx",
+      "status": "active",
+      "format": "pptx",
+      "bytes": 2048576,
+      "currentRevisionId": "rev_7",
+      "rowVersion": 3,
+      "createdAt": "2026-12-01T08:00:00.000Z",
+      "updatedAt": "2026-12-20T08:00:00.000Z"
+    }
+  ]
+}
+```
+
+To get more than one page, see [Lists and paging](/api/conventions#lists-and-paging). To look inside files, use [search](/deckflow/core/search).
+
+## Create a file
+
+After the [upload](/deckflow/core/upload-and-download) is verified, create the file from it. This call needs a write key and permission to create in the folder.
+
+<CodeGroup>
+```bash cURL
+curl "{{apiBaseUrl}}/spaces/$SPACE_ID/files" \
+  -H "Authorization: Bearer $DECKFLOW_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Market review.pptx",
+    "folderId": null,
+    "source": { "type": "upload", "uploadId": "upload_123" },
+    "idempotencyKey": "market-review-001"
+  }'
+```
+
+```ts TypeScript
+const file = await client.call("file.add", {
+  spaceId,
+  name: "Market review.pptx",
+  folderId: null,
+  source: { type: "upload", uploadId: "upload_123" },
+  idempotencyKey: "market-review-001",
+});
+```
+</CodeGroup>
+
+The call returns `201` and the file. To copy a stored file, use a source of type `revision`, or `artifact` for the output of a conversion. A copy from another space runs in the background: the call returns `202` with an `operationId`, and you poll `file.creationDetail`.
+
+## Move a file
+
+Send the `rowVersion` you last read and the target folder. `null` means the root.
+
+<CodeGroup>
+```bash cURL
+curl -X PUT "{{apiBaseUrl}}/spaces/$SPACE_ID/files/$FILE_ID/folder" \
+  -H "Authorization: Bearer $DECKFLOW_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"expectedRowVersion": 3, "folderId": "folder_123"}'
+```
+
+```ts TypeScript
+const moved = await client.call("file.move", {
+  spaceId,
+  fileId,
+  expectedRowVersion: 3,
+  folderId: "folder_123",
+});
+```
+</CodeGroup>
+
+See [Permissions](/common/permissions#moving-and-copying) for the roles a move needs. If the move would give other members access, it returns `409`. See [Changes that give more access](/common/permissions#changes-that-give-more-access).
 
 ## Safe updates
 
 Metadata updates take `expectedRowVersion`. If someone else changed the file first, the call returns `409` and you can read the latest state before retrying. See [Conventions](/api/conventions#safe-updates).
 
-{/* TODO: request and response examples for file.add and file.list. */}
-{/* TODO: document attachments, forks, and quotes (file relations). */}
+{/* TODO: check the request and response examples against a live call. */}
+{/* TODO: document attachments and quotes (file relations). */}

@@ -7,26 +7,93 @@ import Stub from "/snippets/stub.mdx";
 
 <Stub />
 
-Exact search, semantic search, and answers take the same two controls.
+Exact search, semantic search, and answers take the same `scope` and `filters`.
 
 ## Scope
 
-`scope` limits the search to the whole space, one folder, or one file:
+`scope` limits the search to the whole space, one folder, or one file. The default is the whole space.
 
-```json
-{ "type": "folder", "folderId": "..." }
-```
+| Search in | `scope` |
+| --- | --- |
+| The space | `{ "type": "space" }` |
+| A folder | `{ "type": "folder", "folderId": "folder_123" }` |
+| A file | `{ "type": "file", "fileId": "file_123" }` |
 
 ## Filters
 
-`filters` narrows results by file kind, creation time, creator, and terms to exclude.
+A file must match every filter you set.
+
+| Field | Type | Keeps |
+| --- | --- | --- |
+| `kinds` | string array | Files of these kinds: `document`, `slides`, `sheet`, `image`, `audio`, `video`, `text` |
+| `format` | string | Files of one format, such as `pptx` |
+| `createdAfter`, `createdBefore` | ISO 8601 string | Files created in this period |
+| `createdBy` | string array | Files created by these user IDs |
+| `tags` | string array | Files with all of these tags, up to 32. Use a tag name or `id:TAG_ID`. |
+| `color` | string | Files with a tag of this color. With `tags`, every tag must have it: `red`, `orange`, `yellow`, `green`, `blue`, `purple`, `gray` |
+| `starred` | boolean | Files you starred |
+| `shared` | boolean | Files with an active temporary link |
+| `excludeTerms` | string array | Results without these terms, up to 8 terms of 64 characters each |
+
+This request looks for a figure in the presentations of one folder:
+
+<CodeGroup>
+```bash cURL
+curl "{{apiBaseUrl}}/spaces/$SPACE_ID/search/find" \
+  -H "Authorization: Bearer $DECKFLOW_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "query": "14.2%",
+    "scope": { "type": "folder", "folderId": "folder_123" },
+    "filters": {
+      "kinds": ["slides"],
+      "createdAfter": "2026-01-01T00:00:00Z",
+      "excludeTerms": ["draft"]
+    }
+  }'
+```
+
+```ts TypeScript
+const result = await client.call("search.find", {
+  spaceId,
+  query: "14.2%",
+  scope: { type: "folder", folderId: "folder_123" },
+  filters: {
+    kinds: ["slides"],
+    createdAfter: "2026-01-01T00:00:00Z",
+    excludeTerms: ["draft"],
+  },
+});
+```
+</CodeGroup>
 
 ## Results
 
-Each hit names the file, the location inside it, and the passage that matched. A location is a slide number, a PDF page, or a heading path, depending on the file.
+Each hit names the file, the location inside it, and the passage that matched. See the full [exact search response](/deckflow/core/search/find#response).
+
+| Field | What it is |
+| --- | --- |
+| `fileId`, `revisionId` | The file, and the revision that was searched |
+| `title`, `kind` | The file name and the kind of file |
+| `location.page` | The page or slide number, starting at 1 |
+| `location.headingPath` | The headings above the passage |
+| `location.tStart`, `location.tEnd` | The position in audio or video |
+| `evidence.text` | The passage |
+| `evidence.marks` | Where the matches are in `evidence.text` |
+| `evidence.snippet` | The passage with each match between `«` and `»` |
+| `ref` | An address for this place in this revision. It does not give access. |
+
+A location field that does not apply to the file is `null`. Positions in `marks` count Unicode code points, not bytes or UTF-16 units.
 
 Results only include files the caller can read. Permissions are checked again just before results are returned.
 
-{/* TODO: list every filter field with its type and an example. */}
-{/* TODO: add a response example showing a hit, its location, and its evidence. */}
-{/* TODO: document the cursor and how to page through results. */}
+## Coverage
+
+`coverage.completeness` is `partial` when some files in the scope were not searched, for example because their index is not ready. In that case, no hits does not mean the text does not exist. Compare `searchedFiles` with `eligibleFiles`.
+
+## More results
+
+When `nextCursor` is not `null`, send the same request again with that value as `cursor` to get the next page. A cursor belongs to one account, query, scope, and mode. If you change any of them, or the files change, start again without the cursor.
+
+{/* TODO: check the request and response examples against a live call. */}
+{/* TODO: document the units of location.tStart and location.tEnd. */}

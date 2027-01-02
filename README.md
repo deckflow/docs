@@ -6,23 +6,23 @@ DeckFlow 的开发者文档站。Mintlify 托管和构建，从仓库根目录�
 
 ## 结构
 
-顶部八个 Tab，对应 `docs.json` 里的 `navigation.tabs`，顺序和官网 Developers 菜单一致。每个 Tab 有自己的侧栏。
+顶部七个 Tab，对应 `docs.json` 里的 `navigation.tabs`。每个 Tab 有自己的侧栏。页面路径不跟随 Tab 变化，调整导航时不移动文件。
 
 | Tab | 入口页 | 内容 | 目录 |
 | --- | --- | --- | --- |
-| DeckFlow | `/deckflow` | 快速开始、概念，以及 Core、Ops、Share、Album 四组产品指南 | `deckflow.mdx` `deckflow/` |
-| DeckOps | `/deckops` | 快速开始、格式、文件输入输出，以及各项处理能力 | `deckops.mdx` `deckops/` |
-| API Reference | `/api` | 概览、约定、Common，以及按资源对象分组的端点 | `api.mdx` `api/` `common/` |
-| SDK | `/sdk` | DeckFlow SDK 和 DeckOps SDK，各自一组 | `sdk.mdx` `sdk/` |
-| Agent | `/agent` | Agent 快速开始、接口选择、AI 可读文档 | `agent.mdx` `agent/` |
-| CLI | `/cli` | 按产品分组的命令行文档，以及 Office 转 HTML 指南 | `cli.mdx` `cli/` |
-| MCP | `/mcp-guide` | 文档 MCP 和业务 MCP 的区别与可用情况 | `mcp-guide.mdx` |
+| Quick Start | `/deckflow` | DeckFlow 快速开始，以及给 agent 的快速开始、接口选择、AI 可读文档 | `deckflow.mdx` `agent.mdx` `agent/` |
+| Guides | `/deckflow/concepts` | 概念、Core、分享与专辑、文档处理。DeckOps 在文档处理分组里，入口是 `/deckops` | `deckflow/` `deckops.mdx` `deckops/` |
 | Skills | `/skills` | 按任务组织的 agent 技能 | `skills.mdx` `skills/` |
+| CLI | `/cli` | DeckFlow CLI 和 DeckOps CLI，各自一组，以及 Office 转 HTML 指南 | `cli.mdx` `cli/` |
+| SDK | `/sdk` | DeckFlow SDK 和 DeckOps SDK，各自一组 | `sdk.mdx` `sdk/` |
+| MCP | `/mcp-guide` | 文档 MCP 和业务 MCP 的区别与可用情况 | `mcp-guide.mdx` |
+| API Reference | `/api` | 概览、约定、Common，以及按资源对象分组的端点 | `api.mdx` `api/` `common/` |
 
 组织规则：
 
 - API 和 Skills 不按产品分。API 按资源对象和操作分组，Skills 按任务分组。
 - SDK、CLI、MCP 在各自的 Tab 里按 DeckFlow 和 DeckOps 两个产品分开写。
+- 首个示例用只读或本机操作。会上传文件或消耗 Credit 的命令，提示写在命令前面。
 - 同一个接口、机制或技能只有一处定义，其他页面链接过去。认证、API Key、权限、Credit、配额、后台任务、错误、幂等、数据保留这些公共机制都在 `common/`，挂在 API Reference 的侧栏里。
 - DeckUse、DeckProbe、DeckRender 是独立的开源项目，文档在各自的 GitHub 仓库，这里只放链接。
 - 没有发布的能力不建页面。入口页写清楚现在能用什么。

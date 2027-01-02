@@ -35,7 +35,8 @@
 - Bold for UI elements: Click **Settings**
 - Code formatting for file names, commands, paths, and code references
 - Icons come from Lucide (`icons.library` in `docs.json`)
-- Each of the eight tabs starts with a landing page at its root path (`/deckflow`, `/deckops`, `/api`, `/sdk`, `/agent`, `/cli`, `/mcp-guide`, `/skills`)
+- The site has seven tabs: Quick Start, Guides, Skills, CLI, SDK, MCP, and API Reference. Their first pages are `/deckflow`, `/deckflow/concepts`, `/skills`, `/cli`, `/sdk`, `/mcp-guide`, and `/api`. DeckOps is a group in Guides with its landing page at `/deckops`. Page paths do not follow the tabs, so keep a path when you move a page in the navigation.
+- Start with a read-only or local example. When a command uploads a file or uses credits, say so before the command
 - Show HTTP examples as cURL first and the TypeScript SDK second, inside `<CodeGroup>`
 - Never hard-code the API or docs address. Use `{{apiBaseUrl}}`, `{{docsUrl}}`, `{{mcpUrl}}`, and `{{appUrl}}`, defined under `variables` in `docs.json`
 

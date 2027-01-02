@@ -1,12 +1,27 @@
 ---
 title: "Install skills"
 sidebarTitle: "Installation"
-description: "Install the DeckOps skill, or a skill from another DeckFlow repository, into your coding agent."
+description: "Install a DeckFlow, DeckOps, or open-source project skill into your coding agent."
 ---
+
+Each skill needs its own tool, so install the tool first. Installing a skill does not log you in or give the agent any access.
+
+Use a skill for work you do often. For a single task, you can give the agent one command, as in the [agent quickstart](/agent).
+
+## DeckFlow skills
+
+[Install the DeckFlow CLI](/cli/deckflow/installation), then list the skills and install the one you need:
+
+```bash
+npx skills add deckflow/deckflow --list
+npx skills add deckflow/deckflow --skill deckflow-find-file
+```
+
+Run the command in the project where you use your agent, and choose the agent and scope when prompted. Then start a new agent session.
 
 ## DeckOps skill
 
-The skill ships with the DeckOps CLI. [Install the CLI](/cli/deckops/installation), then run:
+The general skill ships with the DeckOps CLI. [Install the CLI](/cli/deckops/installation), then run:
 
 ```bash
 deckops install --skills
@@ -25,15 +40,22 @@ This installs the skill into the agent directories it finds in the current proje
 
 If you edited a skill file after installation, an upgrade stops and changes nothing. Pass `--force` to replace your edits.
 
-## Skills from the other repositories
-
-The other skills are in the repository of their product. List what a repository offers before you install:
+To install only the Markdown conversion skill:
 
 ```bash
-npx skills add deckflow/deckflow --list
+npx skills add deckflow/deckops --skill deckops-convert-markdown
+```
+
+Install each skill in one way only, so that your agent does not find two copies.
+
+## Skills from the open-source projects
+
+List what a repository offers before you install:
+
+```bash
 npx skills add deckflow/deckuse --list
 npx skills add deckflow/deckprobe --list
 npx skills add deckflow/deckrender --list
 ```
 
-Run the same command without `--list` in the project where you use your agent, and choose the agent and scope when prompted. Then start a new agent session. Each skill needs its own tool. For DeckUse, follow the [DeckUse installation guide](https://github.com/deckflow/deckuse#installation).
+Then run the command with `--skill` and the name from the list. For DeckUse, follow the [DeckUse installation guide](https://github.com/deckflow/deckuse#installation).

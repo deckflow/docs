@@ -17,6 +17,6 @@ For concepts and examples, see the [guide](/deckflow/core/folders).
 | `GET` | `/spaces/{spaceId}/folders/{folderId}` | `folder.detail` | Get a folder |
 | `PUT` | `/spaces/{spaceId}/folders/{folderId}` | `folder.modify` | Rename a folder |
 | `PUT` | `/spaces/{spaceId}/folders/{folderId}/parent` | `folder.move` | Move a folder |
-| `DELETE` | `/spaces/{spaceId}/folders/{folderId}` | `folder.remove` | Delete a folder. Returns `202` |
+| `DELETE` | `/spaces/{spaceId}/folders/{folderId}` | `folder.remove` | Move a folder and its content to the [trash](/common/data-retention#the-trash). Returns `202` |
 
 {/* TODO: add request and response fields for each endpoint. */}

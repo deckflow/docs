@@ -1,0 +1,69 @@
+---
+title: "Configure the DeckFlow CLI"
+sidebarTitle: "Configuration"
+description: "Log in, use an API key, choose a workspace, and connect to a private service."
+---
+
+The CLI connects to the official DeckFlow service by default. You only need to log in and choose a workspace. A workspace is the same thing as a [space](/deckflow/core/workspaces) in the API.
+
+## Log in
+
+```bash
+deckflow auth login
+deckflow auth status
+```
+
+`deckflow auth login` opens your browser. The login lasts 30 days, and it can read and change files with your permissions.
+
+| Command | What it does |
+| --- | --- |
+| `deckflow auth login --no-browser` | Print the authorization link instead of opening a browser |
+| `deckflow auth login --with-token` | Read an [API key](/common/api-keys-and-scopes) or a token from standard input and save it |
+| `deckflow auth accounts` | List the saved accounts |
+| `deckflow auth switch --user USER_ID` | Switch to another saved account |
+| `deckflow auth logout` | Remove the saved login from this computer |
+| `deckflow auth logout --revoke` | Remove the saved login and revoke it |
+
+The login is saved in `~/.deckflow/credentials`. The DeckOps CLI uses the same file but may need its own login. See [Use DeckOps next to the DeckFlow CLI](/cli/deckops/configuration#use-deckops-next-to-the-deckflow-cli).
+
+## Use an API key
+
+For a script or an agent, set `DECKFLOW_TOKEN` to an [API key](/common/api-keys-and-scopes) in a protected environment. A read-only key cannot change anything.
+
+```bash
+: "${DECKFLOW_TOKEN:?Set a read-only API key}"
+deckflow auth status --json
+```
+
+`DECKFLOW_TOKEN` takes priority over the saved login, and the CLI does not save it. Unset it before you log in or switch accounts.
+
+## Choose a workspace
+
+List your workspaces, then save a default:
+
+```bash
+deckflow ws ls
+deckflow ws use SPACE_ID
+deckflow config get space
+```
+
+The CLI looks for a workspace in this order:
+
+1. The `--ws` option
+2. The `DECKFLOW_WORKSPACE` environment variable
+3. The default that `deckflow ws use` saved
+
+If none is set and you can access only one workspace, the CLI uses it for that command. Otherwise, the command fails with `WORKSPACE_REQUIRED`.
+
+## Connect to a private service
+
+Ask the administrator for both addresses, and check them before you log in.
+
+```bash
+deckflow config set apiUrl "$DECKFLOW_API_URL"
+deckflow config set webUrl "$DECKFLOW_WEB_URL"
+```
+
+For one command, use `--api-url` and `--web-url`, or set `DECKFLOW_API_URL` and `DECKFLOW_WEB_URL`. Options come first, then environment variables, then the saved settings.
+
+The DeckOps CLI does not read these settings. See the warning in [Use DeckOps next to the DeckFlow CLI](/cli/deckops/configuration#use-deckops-next-to-the-deckflow-cli).

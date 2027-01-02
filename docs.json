@@ -37,15 +37,19 @@
   "navigation": {
     "tabs": [
       {
-        "tab": "DeckFlow",
+        "tab": "Quick Start",
         "groups": [
+          {"group": "DeckFlow", "pages": ["deckflow"]},
           {
-            "group": "Get started",
-            "pages": [
-              "deckflow",
-              "deckflow/concepts"
-            ]
-          },
+            "group": "For agents",
+            "pages": ["agent", "agent/choose-an-interface", "agent/ai-ready-documentation"]
+          }
+        ]
+      },
+      {
+        "tab": "Guides",
+        "groups": [
+          {"group": "Concepts", "pages": ["deckflow/concepts"]},
           {
             "group": "Core",
             "pages": [
@@ -70,184 +74,50 @@
             ]
           },
           {
-            "group": "Ops",
+            "group": "Sharing and albums",
+            "pages": ["deckflow/share/share-pages", "deckflow/album/albums-and-folders"]
+          },
+          {
+            "group": "Document processing",
             "pages": [
               "deckflow/ops/stored-documents",
-              "deckflow/ops/output-artifacts"
-            ]
-          },
-          {
-            "group": "Share",
-            "pages": [
-              "deckflow/share/share-pages"
-            ]
-          },
-          {
-            "group": "Album",
-            "pages": [
-              "deckflow/album/albums-and-folders"
-            ]
-          }
-        ]
-      },
-      {
-        "tab": "DeckOps",
-        "groups": [
-          {
-            "group": "Get started",
-            "pages": [
-              "deckops",
-              "deckops/supported-formats",
-              "deckops/file-input-and-output",
-              "deckops/file-lifecycle"
-            ]
-          },
-          {
-            "group": "Office & PDF",
-            "pages": [
-              "deckops/office/probe",
-              "deckops/office/render",
-              "deckops/office/extract",
-              "deckops/office/convert"
+              "deckflow/ops/output-artifacts",
+              {
+                "group": "DeckOps",
+                "root": "deckops",
+                "pages": [
+                  "deckops/supported-formats",
+                  "deckops/file-input-and-output",
+                  "deckops/file-lifecycle",
+                  {
+                    "group": "Office & PDF",
+                    "pages": [
+                      "deckops/office/probe",
+                      "deckops/office/render",
+                      "deckops/office/extract",
+                      "deckops/office/convert"
+                    ]
+                  }
+                ]
+              }
             ]
           }
         ]
       },
       {
-        "tab": "API Reference",
-        "groups": [
-          {
-            "group": "General",
-            "pages": [
-              "api",
-              "api/conventions"
-            ]
-          },
-          {
-            "group": "Common",
-            "pages": [
-              "common/authentication",
-              "common/api-keys-and-scopes",
-              "common/permissions",
-              "common/credits",
-              "common/quotas",
-              "common/jobs",
-              "common/errors",
-              "common/idempotency",
-              "common/data-retention"
-            ]
-          },
-          {
-            "group": "Account",
-            "pages": [
-              "api/api-keys"
-            ]
-          },
-          {
-            "group": "Workspace",
-            "pages": [
-              "api/spaces",
-              "api/access"
-            ]
-          },
-          {
-            "group": "Documents",
-            "pages": [
-              "api/folders",
-              "api/files",
-              "api/upload-sessions",
-              "api/revisions",
-              "api/relations"
-            ]
-          },
-          {
-            "group": "Search",
-            "pages": [
-              "api/search"
-            ]
-          },
-          {
-            "group": "Processing",
-            "pages": [
-              "api/conversions"
-            ]
-          },
-          {
-            "group": "Jobs",
-            "pages": [
-              "api/operations"
-            ]
-          },
-          {
-            "group": "Share",
-            "pages": [
-              "api/share-pages"
-            ]
-          },
-          {
-            "group": "Album",
-            "pages": [
-              "api/albums"
-            ]
-          },
-          {
-            "group": "Changelog",
-            "pages": [
-              "changelog"
-            ]
-          }
-        ]
-      },
-      {
-        "tab": "SDK",
-        "groups": [
-          {
-            "group": "SDK",
-            "pages": [
-              "sdk"
-            ]
-          },
-          {
-            "group": "DeckFlow SDK",
-            "pages": [
-              "sdk/deckflow/installation",
-              "sdk/deckflow/typescript"
-            ]
-          },
-          {
-            "group": "DeckOps SDK",
-            "pages": [
-              "sdk/deckops/installation",
-              "sdk/deckops/typescript"
-            ]
-          }
-        ]
-      },
-      {
-        "tab": "Agent",
-        "groups": [
-          {
-            "group": "Get started",
-            "pages": [
-              "agent"
-            ]
-          },
-          {
-            "group": "Interface selection",
-            "pages": [
-              "agent/choose-an-interface",
-              "agent/ai-ready-documentation"
-            ]
-          }
-        ]
+        "tab": "Skills",
+        "groups": [{"group": "Skills", "pages": ["skills", "skills/installation"]}]
       },
       {
         "tab": "CLI",
         "groups": [
+          {"group": "CLI", "pages": ["cli"]},
           {
-            "group": "CLI",
+            "group": "DeckFlow CLI",
             "pages": [
-              "cli"
+              "cli/deckflow/installation",
+              "cli/deckflow/configuration",
+              "cli/deckflow/files-and-search"
             ]
           },
           {
@@ -267,35 +137,54 @@
               }
             ]
           },
+          {"group": "Office to HTML", "pages": ["cli/office-to-html"]}
+        ]
+      },
+      {
+        "tab": "SDK",
+        "groups": [
+          {"group": "SDK", "pages": ["sdk"]},
           {
-            "group": "Office to HTML",
-            "pages": [
-              "cli/office-to-html"
-            ]
-          }
+            "group": "DeckFlow SDK",
+            "pages": ["sdk/deckflow/installation", "sdk/deckflow/typescript"]
+          },
+          {"group": "DeckOps SDK", "pages": ["sdk/deckops/installation", "sdk/deckops/typescript"]}
         ]
       },
       {
         "tab": "MCP",
-        "groups": [
-          {
-            "group": "MCP",
-            "pages": [
-              "mcp-guide"
-            ]
-          }
-        ]
+        "groups": [{"group": "MCP", "pages": ["mcp-guide"]}]
       },
       {
-        "tab": "Skills",
+        "tab": "API Reference",
         "groups": [
+          {"group": "General", "pages": ["api", "api/conventions"]},
           {
-            "group": "Skills",
+            "group": "Common",
             "pages": [
-              "skills",
-              "skills/installation"
+              "common/authentication",
+              "common/api-keys-and-scopes",
+              "common/permissions",
+              "common/credits",
+              "common/quotas",
+              "common/jobs",
+              "common/errors",
+              "common/idempotency",
+              "common/data-retention"
             ]
-          }
+          },
+          {"group": "Account", "pages": ["api/api-keys"]},
+          {"group": "Workspace", "pages": ["api/spaces", "api/access"]},
+          {
+            "group": "Documents",
+            "pages": ["api/folders", "api/files", "api/upload-sessions", "api/revisions", "api/relations"]
+          },
+          {"group": "Search", "pages": ["api/search"]},
+          {"group": "Processing", "pages": ["api/conversions"]},
+          {"group": "Jobs", "pages": ["api/operations"]},
+          {"group": "Share", "pages": ["api/share-pages"]},
+          {"group": "Album", "pages": ["api/albums"]},
+          {"group": "Changelog", "pages": ["changelog"]}
         ]
       }
     ]

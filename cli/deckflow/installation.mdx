@@ -1,0 +1,37 @@
+---
+title: "Install the DeckFlow CLI"
+sidebarTitle: "Installation"
+description: "Install the DeckFlow command-line tool with npm and check your setup."
+---
+
+The DeckFlow CLI finds, reads, and manages the files in your DeckFlow library. It needs Node.js 18.17 or later.
+
+To inspect or convert a file on disk, use the [DeckOps CLI](/cli/deckops/installation) instead.
+
+## Install
+
+```bash
+npm install -g deckflow
+deckflow --version
+```
+
+## Check your setup
+
+```bash
+deckflow --json
+```
+
+This command works before you log in. It shows the service address in `instance`, your state in `status`, and what to run next in `next_commands`. Before you log in, `status` is `login_required`.
+
+## Get help offline
+
+```bash
+deckflow find --help
+deckflow schema find --json --compact
+```
+
+`deckflow schema` prints the inputs, outputs, and limits of a command as JSON. An agent can read it before it runs the command.
+
+## Next
+
+[Log in and choose a workspace](/cli/deckflow/configuration). The source is on [GitHub](https://github.com/deckflow/deckflow).

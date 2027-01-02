@@ -1,12 +1,14 @@
 ---
 title: "DeckFlow quickstart"
 sidebarTitle: "Quickstart"
-description: "Create an API key, list your spaces, and search your documents by meaning."
+description: "Create a read-only API key, list your spaces, and find a passage in a file you already have."
 ---
 
 DeckFlow is a document platform. It stores your team's files, reads every page, and lets you search by exact text or by meaning and land on the slide, page, or paragraph that matches.
 
-In this quickstart you authenticate with an API key, find the space that holds your files, and run a semantic search against it. You need a DeckFlow account with at least one uploaded file. Semantic search starts at the Pro plan. On Free and Basic, follow the same steps with [exact search](/deckflow/core/search/find).
+In this quickstart you find a passage in a file that is already in your library, using a key that cannot change anything. You need a DeckFlow account with at least one uploaded file. Exact search works on every plan.
+
+To work on a file on your computer instead, [process a file with DeckOps](/deckops). It needs no DeckFlow library.
 
 <Note>
   The examples read the API address from `DECKFLOW_API_URL`. Ask the administrator of your space for the HTTPS address, including its path prefix, and check it before you send a key.
@@ -17,13 +19,13 @@ In this quickstart you authenticate with an API key, find the space that holds y
 Paste this prompt into Claude Code, Codex, or Cursor to have your agent run the same steps.
 
 <Prompt description="Run the DeckFlow quickstart with a coding agent" actions={["copy", "cursor"]}>
-Read {{docsUrl}}/llms.txt, then the DeckFlow quickstart and authentication pages it lists (add .md to a page URL for Markdown). Using DECKFLOW_API_URL and DECKFLOW_API_KEY from the environment, list my spaces and run one semantic search in the space I choose. If either variable is missing, stop and ask me to set it. Do not ask me to paste the key, and never print it. Report the file name and location of each hit.
+Read {{docsUrl}}/llms.txt, then the DeckFlow quickstart and authentication pages it lists (add .md to a page URL for Markdown). Using DECKFLOW_API_URL and DECKFLOW_API_KEY from the environment, list my spaces, ask me which one to use and what text to look for, and run one exact search in that space. If either variable is missing, stop and ask me to set it. Do not ask me to paste the key, and never print it. Report the file name and location of each hit. Do not create, change, or upload anything.
 </Prompt>
 
 ## Your first search
 
 <Steps>
-  <Step title="Create an API key">
+  <Step title="Create a read-only API key">
     Sign in to DeckFlow and create a key on the API keys page of your account. Keys are read-only by default, which is enough to search and read.
 
     Copy the secret when it appears. DeckFlow shows it once and stores only a digest. Set `DECKFLOW_API_KEY` and `DECKFLOW_API_URL` in a protected environment, then check both without printing them:
@@ -61,37 +63,89 @@ Read {{docsUrl}}/llms.txt, then the DeckFlow quickstart and authentication pages
     Copy the ID of the space you want to search into `SPACE_ID`.
   </Step>
 
-  <Step title="Search by meaning">
-    Send a question to the semantic search endpoint. The query does not have to share words, or even a language, with the document.
+  <Step title="Find a passage">
+    Search for text you know is in one of your files, such as a product name or a figure.
 
     <CodeGroup>
     ```bash cURL
-    curl --fail-with-body "$DECKFLOW_API_URL/spaces/$SPACE_ID/search/query" \
+    curl --fail-with-body "$DECKFLOW_API_URL/spaces/$SPACE_ID/search/find" \
       -H "Authorization: Bearer $DECKFLOW_API_KEY" \
       -H "Content-Type: application/json" \
-      -d '{"query": "Which market grew fastest last year?", "limit": 5}'
+      -d '{"query": "14.2%", "limit": 5}'
     ```
 
     ```ts TypeScript
-    const result = await client.call("search.query", {
+    const result = await client.call("search.find", {
       spaceId: process.env.SPACE_ID!,
-      query: "Which market grew fastest last year?",
+      query: "14.2%",
       limit: 5,
     });
 
-    console.log(result.hits);
+    for (const hit of result.hits) {
+      console.log(hit.title, hit.location.page, hit.evidence.snippet);
+    }
     ```
     </CodeGroup>
 
-    Each hit names the file, the location inside it, and the passage that matched.
+    Each hit names the file, the location inside it, and the passage that matched, with the match between `«` and `»`. This example is shortened:
 
-    {/* TODO: add a trimmed response example (hits, location, evidence) taken from a real call. */}
+    ```json
+    {
+      "hits": [
+        {
+          "fileId": "file_123",
+          "title": "Market review.pptx",
+          "location": { "page": 18, "headingPath": ["Regional results"] },
+          "evidence": { "snippet": "Japan grew «14.2%» year over year." }
+        }
+      ]
+    }
+    ```
+
+    Open the file in DeckFlow and check that the text is on that page or slide.
   </Step>
 </Steps>
 
-<Tip>
-  Remember the exact wording, a number, or an ID? Use [exact search](/deckflow/core/search/find) instead. It matches literal text or a regular expression and is available on every plan.
-</Tip>
+<Card title="Process a file with DeckOps" icon="wrench" href="/deckops" horizontal>
+  Count the pages of a PDF on your machine, without an account.
+</Card>
+
+## Search by meaning
+
+When you do not remember the wording, ask a question. Semantic search needs the [semantic index layer](/deckflow/core/indexing#index-layers) of the space to be on. A read-only key can call it.
+
+<CodeGroup>
+```bash cURL
+curl --fail-with-body "$DECKFLOW_API_URL/spaces/$SPACE_ID/search/query" \
+  -H "Authorization: Bearer $DECKFLOW_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"query": "Which market grew fastest last year?", "limit": 5}'
+```
+
+```ts TypeScript
+const answer = await client.call("search.query", {
+  spaceId: process.env.SPACE_ID!,
+  query: "Which market grew fastest last year?",
+  limit: 5,
+});
+
+console.log(answer.hits);
+```
+</CodeGroup>
+
+See [Semantic search](/deckflow/core/search/search) for its parameters and how to read the ranking.
+
+## From a terminal
+
+If you search often, install the DeckFlow CLI. It signs you in through the browser, so you do not need an API key. This login can also change files, so use a read-only key where that matters.
+
+```bash
+npm install -g deckflow
+deckflow auth login
+deckflow ws ls
+```
+
+Then [find and read files](/cli/deckflow/files-and-search) from the command line.
 
 ## Next steps
 
@@ -99,14 +153,14 @@ Read {{docsUrl}}/llms.txt, then the DeckFlow quickstart and authentication pages
   <Card title="Core concepts" icon="shapes" href="/deckflow/concepts">
     How spaces, folders, files, and revisions fit together.
   </Card>
-  <Card title="Upload and download" icon="upload" href="/deckflow/core/upload-and-download">
-    Send bytes to storage and attach them to a file.
-  </Card>
   <Card title="Search" icon="search" href="/deckflow/core/search">
     Choose between exact search, semantic search, and answers.
   </Card>
-  <Card title="SDK" icon="box" href="/sdk">
-    Install the typed TypeScript client.
+  <Card title="Upload and download" icon="upload" href="/deckflow/core/upload-and-download">
+    Send bytes to storage and attach them to a file.
+  </Card>
+  <Card title="Give an agent its first task" icon="bot" href="/agent">
+    Point a coding agent at these docs.
   </Card>
 </Columns>
 
@@ -126,6 +180,8 @@ Read {{docsUrl}}/llms.txt, then the DeckFlow quickstart and authentication pages
     The resource does not exist, your account cannot see it, or your role does not allow the action. DeckFlow returns the same status for all three.
   </Accordion>
   <Accordion title="Search returns no hits">
-    Files are indexed after upload, and each index layer depends on your plan and on the switches of the space. A layer that is off returns no hits instead of an error. See [Indexing](/deckflow/core/indexing).
+    Exact search matches upper and lower case as you type them. Set `caseSensitive` to `false` to ignore case.
+
+    Files are indexed after upload, and each index layer depends on the switches of the space. A layer that is off returns no hits instead of an error. See [Indexing](/deckflow/core/indexing).
   </Accordion>
 </AccordionGroup>

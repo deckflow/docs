@@ -23,8 +23,8 @@ Folders form a tree inside a space. Every file sits in one folder or at the root
 | Create a folder | `folder.add` |
 | Rename a folder | `folder.modify` |
 | Move a folder | `folder.move` |
-| Delete a folder | `folder.remove` |
+| Move a folder to the trash | `folder.remove` |
 
-Routes are in the [folders reference](/api/folders). Renaming and moving take `expectedRowVersion`, as described in [Conventions](/api/conventions#safe-updates). Deleting a folder that is not empty needs an explicit recursive flag. See [Data retention](/common/data-retention).
+Routes are in the [folders reference](/api/folders). Renaming and moving take `expectedRowVersion`, as described in [Conventions](/api/conventions#safe-updates). Deleting a folder moves everything in it to the trash. See [Data retention](/common/data-retention).
 
 {/* TODO: request and response examples for folder.add and folder.list. */}
